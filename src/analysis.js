@@ -245,7 +245,10 @@ export async function publishDigest(projectKey, month, { asApp = false } = {}) {
   const m = /^\d{4}-\d{2}$/.test(String(month || '')) ? month : new Date().toISOString().slice(0, 7);
   const { records, actions, impacts } = await projectSnapshot(projectKey, { asApp });
   const signals = detectSignals(records, {
-    asOf: m === new Date().toISOString().slice(0, 7) ? new Date().toISOString().slice(0, 10) : `${m}-28`,
+    // A past month is judged as of its last day, so reports from the 29th to the 31st count.
+    asOf: m === new Date().toISOString().slice(0, 7)
+      ? new Date().toISOString().slice(0, 10)
+      : new Date(Date.UTC(Number(m.slice(0, 4)), Number(m.slice(5, 7)), 0)).toISOString().slice(0, 10),
     windowDays: settings.windowDays,
     minSignalCount: settings.minSignalCount,
   });
