@@ -61,21 +61,23 @@ report, works out which layers had holes, and tells you when the same holes keep
 | ✅ **Turns them into work** | One click creates a linked Jira action item, after a human agrees |
 | 🙏 **Thanks the reporters** | When a fix from a pattern is done, every report in that pattern gets a note: *"Your report made a difference"*. Never names anyone |
 | 💛 **Looks after staff** | Reports where harm reached the patient show a gentle staff-support note, with an optional link to your wellbeing service |
+| 💊 **Watches look-alike medicines** | A single report naming a known look-alike / sound-alike pair (hydrALAZINE / hydrOXYzine) or a strength mix-up (concentrated potassium, weekly methotrexate given daily) is flagged at once, with tall-man lettering and storage advice, before a pattern of three builds up |
 | 🇧🇩 **Understands Bangla** | Reports written in Bangla (বাংলা) are understood, redacted and matched into the same signals as English ones |
 | 🔁 **Closes the loop** | Each signal tracks its action items, their live status, and **did it work?**: recurrence since the first action vs the same period before |
 | 📝 **Briefs the committee** | One click publishes a Confluence **safety signal brief**: layers, defences that held, ranked fixes, stale protocols, a timeline linked to Jira, and a decision checklist |
+| 📰 **Shares the learning** | A monthly **safety learning digest** in Confluence for every ward: reports vs last month, patterns and whether fixes worked, the slices that held, hotspots and questions for the team. One click, or automatic on the 1st of each month |
 | 📊 **Shows the big picture** | A project dashboard: active signals, Swiss cheese profile, top causes, defences that held, weekly trend, latest reports |
-| 🤖 **Talks via Rovo** | On Rovo-enabled sites: a Slice agent with seven actions and a reusable RCA skill, plus `rovo:mcp` tools |
+| 🤖 **Talks via Rovo** | On Rovo-enabled sites: a Slice agent with eight actions and a reusable RCA skill, plus `rovo:mcp` tools |
 
 ### Where you find it in Atlassian
 
 | Surface | What you see |
 |---|---|
-| **Issue panel** on every safety report | Signal banner, Swiss cheese layers, recommended fixes with **Create action**, similar reports with reasons, protocol staleness |
-| **Slice safety signals** in the project sidebar | The dashboard: tiles, signal cards with actions, *did it work?* and **Publish brief to Confluence**, charts, latest reports |
+| **Issue panel** on every safety report | Signal banner, look-alike medicine warning, Swiss cheese layers, recommended fixes with **Create action**, similar reports with reasons, protocol staleness |
+| **Slice safety signals** in the project sidebar | The dashboard: tiles, signal cards with actions, *did it work?* and **Publish brief to Confluence**, the look-alike medicine watch, the monthly digest, charts, latest reports |
 | **Comments** on new reports | 🧀 signal alert with related reports and the layers that keep failing |
-| **Confluence** | Signal briefs and the *Clinical Protocols* space |
-| **Settings** (Administration → Connected apps → Slice → ⋯ → Configure) | Safety projects, signal threshold, look-back window, comments, reporter thank-yous, staff support note and link, **Load demo data** |
+| **Confluence** | Signal briefs, monthly learning digests and the *Clinical Protocols* space |
+| **Settings** (Administration → Connected apps → Slice → ⋯ → Configure) | Safety projects, signal threshold, look-back window, comments, reporter thank-yous, automatic monthly digest, staff support note and link, **Load demo data** |
 
 ## Screenshots
 
@@ -89,6 +91,10 @@ report, works out which layers had holes, and tells you when the same holes keep
   <tr>
     <td width="50%"><img src="docs/img/brief.jpg" alt="Safety signal brief published to Confluence with a Swiss cheese table and the defences that held"><br><sub><b>Confluence brief:</b> one click, ready for the safety committee</sub></td>
     <td width="50%"><img src="docs/img/comment.jpg" alt="Slice comment on a new Jira report: signal title, related reports and the layers where the holes are lining up"><br><sub><b>Alert in context:</b> a new report joins the pattern, and Slice says so without blaming anyone</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/img/lasa.jpg" alt="Look-alike medicine watch on the Slice dashboard: concentrated potassium chloride strengths in SAFE-6 to SAFE-9 and methotrexate dosing frequency in SAFE-34, with advice"><br><sub><b>Look-alike medicine watch:</b> confusable strengths and frequencies, flagged from the first report</sub></td>
+    <td width="50%"><img src="docs/img/digest.jpg" alt="Monthly safety learning digest in Confluence: 13 reports in November 2026, one fewer than October, with a patterns table and did it work?"><br><sub><b>Monthly learning digest:</b> what the ward reported, and what changed because of it</sub></td>
   </tr>
   <tr>
     <td colspan="2"><img src="docs/img/bangla.jpg" alt="A near-miss report written in Bangla, analysed by Slice: tagged বাংলা, heparin, Ward 6, night shift, and joined to the 7-report VitaFlow 300 pump signal"><br><sub><b>Bangla report:</b> written in বাংলা, understood by Slice and joined to the same pump signal as the English reports</sub></td>
@@ -107,6 +113,8 @@ report, works out which layers had holes, and tells you when the same holes keep
 5. Open **SAFE-5**. On a fresh install, click the cheese-slices icon above the description once to add the panel.
    Try **Create action** on the strongest fix.
 6. On the dashboard, click **Publish brief to Confluence** on the pump signal and open the page.
+   Then pick a month under **Monthly learning digest** and publish it. The **Look-alike medicine
+   watch** card on the Signals tab already lists concentrated potassium and methotrexate.
 7. Create a new report: *"VitaFlow 300 rate entered wrong again. Ward 6, night shift 03:00. Heparin
    rate entered 10x too high on the keypad, was interrupted. Second nurse double-checked and caught
    it."* Within 1–3 minutes Slice comments 🧀 on it.
@@ -120,7 +128,7 @@ report, works out which layers had holes, and tells you when the same holes keep
 - **A deterministic, explainable engine** ([`src/engine/`](src/engine)) does the analysis: a safety
   lexicon, redaction, weighted similarity (category, device, location, drug, factors, shift, text),
   signal detection, Swiss cheese profiles, fixes ranked by the action hierarchy, protocol staleness,
-  briefs and before/after impact. Every match shows its reasons, so a safety lead can check it or
+  briefs, monthly digests, a look-alike medicine watch and before/after impact. Every match shows its reasons, so a safety lead can check it or
   disagree with it.
 - **Useful without AI, better with it.** Every outcome above works with no LLM. On Rovo-enabled
   sites, the agent adds conversation. Its [prompt](prompts/slice-agent.md) and
@@ -167,7 +175,7 @@ Requirements: **Node 22.3+** and, to deploy, the [Forge CLI](https://developer.a
 
 ```bash
 npm install
-npm test         # 55 tests: engine, held-out accuracy, Forge integration (mocked Jira, Confluence, KVS), demo loader
+npm test         # 58 tests: engine, held-out accuracy, Forge integration (mocked Jira, Confluence, KVS), demo loader
 npm run demo     # run the engine on the demo data offline: signals plus a sample RCA
 ```
 
@@ -188,9 +196,10 @@ forge install --product confluence --site your-site.atlassian.net
 | `jira:issuePanel` | Per-report analysis, fixes and actions |
 | `jira:projectPage` | Safety signals dashboard |
 | `jira:adminPage` | Settings (admin-only, validated) and one-click demo data |
-| `trigger` | Index on issue created/updated; forget on delete; one alert per report per signal |
+| `trigger` | Index on issue created/updated; forget on delete; one alert per report per signal; thank reporters when a fix is done |
+| `scheduledTrigger` | Daily; on the 1st of the month publishes last month's learning digest (if turned on) |
 | `rovo:agent` | Slice agent |
-| `action` ×7 | `find-similar-reports`, `get-safety-signals`, `explain-slices`, `find-protocols`, `draft-rca`, `create-safety-action`, `publish-signal-brief` |
+| `action` ×8 | `find-similar-reports`, `get-safety-signals`, `explain-slices`, `find-protocols`, `draft-rca`, `create-safety-action`, `publish-signal-brief`, `publish-learning-digest` |
 | `rovo:skill` | `safety-rca`: reusable RCA write-up method |
 | `rovo:mcp` | The five read-only tools for external MCP clients |
 

@@ -1,5 +1,5 @@
 // Product event handlers: index new or edited safety reports and raise signals.
-import { indexIssue, isSafetyProject, safetyRecords, isActionItem } from './analysis.js';
+import { indexIssue, isSafetyProject, safetyRecords, isActionItem, publishDigest } from './analysis.js';
 import { getSettings, getAlert, saveAlert, deleteRecord, getActionItem, getThanked, saveThanked } from './store.js';
 import { signalsForRecord, thankYouMessage, isDone } from './engine/index.js';
 import { addComment, addLabel, getIssue } from './atlassian.js';
@@ -115,4 +115,23 @@ export async function thankReportersIfDone(action) {
     await addComment(key, message).catch((e) => console.warn(`thank-you on ${key} failed`, e.message));
   }
   console.log(`slice trigger: thanked ${targets.length} reports for ${action.key}`);
+}
+
+/**
+ * Daily scheduled job. On the 1st of the month, if an admin turned it on, publish last
+ * month's learning digest for each safety project. Runs as the app (no user).
+ */
+export async function onDailySchedule() {
+  const settings = await getSettings();
+  const today = new Date();
+  if (!settings.autoDigest || today.getUTCDate() !== 1) return;
+  const last = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() - 1, 1)).toISOString().slice(0, 7);
+  for (const projectKey of settings.projectKeys) {
+    try {
+      const res = await publishDigest(projectKey, last, { asApp: true });
+      console.log(`slice schedule: digest for ${projectKey} ${last}: ${res.url}`);
+    } catch (e) {
+      console.warn(`slice schedule: digest for ${projectKey} failed`, e.message);
+    }
+  }
 }

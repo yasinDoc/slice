@@ -18,6 +18,7 @@ import ForgeReconciler, {
   HorizontalBarChart,
   DonutChart,
   Tabs,
+  Select,
   Tab,
   TabList,
   TabPanel,
@@ -32,6 +33,7 @@ const card = xcss({
   backgroundColor: 'elevation.surface.raised',
   boxShadow: 'elevation.shadow.raised',
 });
+const monthBox = xcss({ width: '220px' });
 const tile = xcss({
   padding: 'space.200',
   borderRadius: 'border.radius.200',
@@ -143,6 +145,8 @@ function App() {
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState(null);
+  const [digestMonth, setDigestMonth] = useState(null);
+  const [digestUrl, setDigestUrl] = useState(null);
 
   const load = useCallback(async () => {
     setError(null);
@@ -172,6 +176,19 @@ function App() {
         );
       }
       await load();
+    } catch (e) {
+      setError(e.message || String(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const publishDigest = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await invoke('publishDigest', { projectKey, month: digestMonth });
+      setDigestUrl(res.url);
+      setNotice(`${res.updated ? 'Updated' : 'Published'} "${res.title}" (${res.stats.reports} reports, ${res.stats.signals} patterns).`);
     } catch (e) {
       setError(e.message || String(e));
     } finally {
@@ -225,6 +242,34 @@ function App() {
 
         <TabPanel>
           <Box paddingBlock="space.200">
+            <Stack space="space.200">
+            {data.lasa?.length > 0 && (
+              <Box xcss={card}>
+                <Stack space="space.100">
+                  <Inline space="space.100" alignBlock="center">
+                    <Lozenge appearance="moved" isBold>
+                      LASA watch
+                    </Lozenge>
+                    <Strong>Look-alike / sound-alike medicines in recent reports</Strong>
+                  </Inline>
+                  {data.lasa.map((g) => (
+                    <Stack key={g.id} space="space.025">
+                      <Inline space="space.075" alignBlock="center" shouldWrap>
+                        <Strong>{g.label}</Strong>
+                        {g.keys.map((k) => (
+                          <Link key={k} href={`/browse/${k}`}>
+                            {k}
+                          </Link>
+                        ))}
+                      </Inline>
+                      <Text size="small" color="color.text.subtle">
+                        {g.advice}
+                      </Text>
+                    </Stack>
+                  ))}
+                </Stack>
+              </Box>
+            )}
             {data.signals.length ? (
               <Stack space="space.200">
                 {data.signals.map((s) => (
@@ -237,6 +282,7 @@ function App() {
             ) : (
               <EmptyState header="No signals right now" description="No group of similar reports has reached the threshold. Slice keeps watching every new report." />
             )}
+            </Stack>
           </Box>
         </TabPanel>
 
@@ -339,6 +385,35 @@ function App() {
           </Box>
         </TabPanel>
       </Tabs>
+
+      <Box xcss={card}>
+        <Stack space="space.100">
+          <Heading size="small">Monthly learning digest</Heading>
+          <Text size="small" color="color.text.subtle">
+            A five-minute read for wards and the safety committee: reports vs last month, patterns, fixes and
+            whether they worked, where the holes were, the slices that held. Publishing again updates the page.
+          </Text>
+          <Inline space="space.100" alignBlock="center" shouldWrap>
+            <Box xcss={monthBox}>
+              <Select
+                inputId="digest-month"
+                options={(data.months || []).map((m) => ({ label: m, value: m }))}
+                value={digestMonth ? { label: digestMonth, value: digestMonth } : null}
+                placeholder="This month"
+                onChange={(o) => setDigestMonth(o?.value || null)}
+              />
+            </Box>
+            <Button onClick={publishDigest} isDisabled={busy}>
+              {busy ? 'Working…' : 'Publish learning digest'}
+            </Button>
+            {digestUrl && (
+              <Link href={digestUrl} openNewTab>
+                Open the digest in Confluence ↗
+              </Link>
+            )}
+          </Inline>
+        </Stack>
+      </Box>
 
       {notice && (
         <SectionMessage appearance="success">

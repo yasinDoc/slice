@@ -1,6 +1,6 @@
 // Rovo action handlers. Each receives (payload, context); inputs are top-level keys
 // on payload, and the Jira issue context is at payload.context.jira.
-import { similarFor, signals, protocolsFor, rcaDraft, ensureRecord, brief, publishSignalBrief } from './analysis.js';
+import { similarFor, signals, protocolsFor, rcaDraft, ensureRecord, brief, publishSignalBrief, publishDigest } from './analysis.js';
 import { sliceProfile, CATEGORIES } from './engine/index.js';
 import { createIssue, linkIssues, visibleKeys, getIssue } from './atlassian.js';
 import { saveActionItem } from './store.js';
@@ -132,6 +132,16 @@ export async function publishSignalBriefAction(payload) {
     const projectKey = String(payload.projectKey || payload.context?.jira?.projectKey || 'SAFE').toUpperCase();
     const res = await publishSignalBrief(projectKey, payload.signalId);
     return { published: res.created, alreadyExisted: !res.created, url: res.url, title: res.title };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+export async function publishLearningDigestAction(payload) {
+  try {
+    const projectKey = String(payload?.projectKey || payload?.context?.jira?.projectKey || 'SAFE').toUpperCase();
+    const res = await publishDigest(projectKey, payload?.month);
+    return { url: res.url, title: res.title, month: res.month, updated: res.updated, stats: res.stats };
   } catch (e) {
     return fail(e);
   }

@@ -244,3 +244,56 @@ test('Bangla report joins the English signal for the same pattern', () => {
   const [sig] = signalsForRecord(bn, [...records, bn], { asOf: '2026-11-20' });
   assert.ok(sig && /VitaFlow 300/.test(sig.title) && sig.keys.includes('SAFE-90'));
 });
+
+test('monthly digest: counts, comparison, patterns, fixes and escaping', async () => {
+  const { buildDigest, previousMonth, monthLabel, reportMonths, detectSignals: ds } = await import('../src/engine/index.js');
+  assert.equal(previousMonth('2026-01'), '2025-12');
+  assert.equal(monthLabel('2026-11'), 'November 2026');
+  assert.deepEqual(reportMonths(records).slice(0, 3), ['2026-11', '2026-10', '2026-09']);
+  const signals = ds(records, { asOf: '2026-11-20' });
+  const pump = signals.find((s) => /VitaFlow 300/.test(s.title));
+  const evil = records.map((r) => (r.key === 'SAFE-5' ? { ...r, summary: '<b>x</b>' } : r));
+  const d = buildDigest({
+    records: evil,
+    signals,
+    month: '2026-11',
+    projectKey: 'SAFE',
+    baseUrl: 'https://site.atlassian.net',
+    actions: [
+      { key: 'SAFE-70', from: 'SAFE-5', text: 'Enforce smart-pump hard limits for this drug and concentration', strength: 'strong', createdAt: '2026-11-25', status: 'Done', done: true },
+    ],
+    impacts: { [pump.id]: { text: 'too early to judge', verdict: 'too-early' } },
+  });
+  assert.equal(d.title, 'Safety learning digest: SAFE, November 2026');
+  const nov = records.filter((r) => r.eventDate.startsWith('2026-11')).length;
+  const oct = records.filter((r) => r.eventDate.startsWith('2026-10')).length;
+  assert.equal(d.stats.reports, nov);
+  assert.equal(d.stats.previous, oct);
+  assert.match(d.body, new RegExp(`${nov} safety reports in November 2026`));
+  assert.ok(d.body.includes('Thank you to everyone who reported'));
+  assert.ok(d.body.includes('Patterns this month') && d.body.includes(pump.title));
+  assert.ok(d.body.includes('too early to judge'));
+  assert.ok(d.body.includes('https://site.atlassian.net/browse/SAFE-70'));
+  assert.ok(!d.body.includes('Enforce smart-pump hard limits for this drug and concentration</li>') || d.body.includes('done'));
+  // The completed fix is not listed again under "strong fixes not yet acted on".
+  const openPart = d.body.split('Strong fixes not yet acted on')[1] || '';
+  assert.ok(!openPart.includes('Enforce smart-pump hard limits for this drug and concentration'));
+  assert.ok(!d.body.includes('<b>x</b>'));
+  assert.ok(d.body.includes('1 report was written in Bangla') || !records.some((r) => r.language === 'bn' && r.eventDate.startsWith('2026-11')));
+});
+
+test('LASA watch: pairs, strengths and frequency flagged on a single report; no false alarms', async () => {
+  const { lasaFlags, lasaWatch } = await import('../src/engine/index.js');
+  const labels = (t) => lasaFlags(t).map((f) => f.label);
+  assert.deepEqual(labels('Hydroxyzine 25 mg was given instead of hydralazine.'), ['hydralazine ↔ hydroxyzine']);
+  assert.ok(lasaFlags('Dopamine infusion started; the dobutamine bag looked similar.')[0].advice.includes('DOPamine / DOBUTamine'));
+  assert.deepEqual(labels('Patient on hydralazine for blood pressure, given on time.'), [], 'one name without a mix-up is not flagged');
+  assert.deepEqual(labels('Heparin rate 180 ml/hr instead of 18 ml/hr.'), [], 'a rate error is not a strength mix-up');
+  assert.deepEqual(labels('Morphine 10 mg given as prescribed.'), []);
+  assert.deepEqual(labels('Picked potassium chloride 20 mmol by mistake.'), ['potassium chloride (strengths)']);
+  assert.deepEqual(labels('Methotrexate prescribed daily instead of weekly.'), ['methotrexate (dosing frequency)']);
+  const watch = lasaWatch(records);
+  const k = watch.find((g) => /potassium/.test(g.label));
+  assert.deepEqual(k.keys, ['SAFE-6', 'SAFE-7', 'SAFE-8', 'SAFE-9']);
+  assert.ok(!watch.some((g) => g.keys.includes('SAFE-1')), 'pump rate errors are not strength mix-ups');
+});

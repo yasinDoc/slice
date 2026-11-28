@@ -1,7 +1,7 @@
 // One-click demo setup for judges and new installs: creates the synthetic near-miss
 // reports in the safety project and a "Clinical Protocols" Confluence space with
 // protocol pages. Runs as the requesting admin and is idempotent.
-import { asUser, route } from '@forge/api';
+import { asUser, asApp, route } from '@forge/api';
 import demo from './demo-data.js';
 
 export const DEMO_LABEL = 'slice-demo';
@@ -72,14 +72,14 @@ export async function loadDemoReports(projectKey) {
 }
 
 // Confluence v2 API for spaces and pages (the v1 space endpoints are retired).
-export async function ensureProtocolSpace() {
+export async function ensureProtocolSpace(product = asUser()) {
   const found = await ok(
-    await asUser().requestConfluence(route`/wiki/api/v2/spaces?keys=${PROTOCOL_SPACE.key}`),
+    await product.requestConfluence(route`/wiki/api/v2/spaces?keys=${PROTOCOL_SPACE.key}`),
     'read protocol space'
   );
   if (found.results?.length) return { id: found.results[0].id, created: false };
   const made = await ok(
-    await asUser().requestConfluence(route`/wiki/api/v2/spaces`, {
+    await product.requestConfluence(route`/wiki/api/v2/spaces`, {
       method: 'POST',
       headers: JSON_HEADERS,
       body: JSON.stringify({
@@ -138,21 +138,41 @@ export async function loadDemoProtocols() {
  * Create a Confluence page in the Clinical Protocols space unless one with the same
  * title exists. Returns { url, created }.
  */
-export async function publishPage(title, storageBody) {
-  const space = await ensureProtocolSpace();
+/**
+ * Create a Confluence page in the Clinical Protocols space. If a page with the same title
+ * exists, return it, or (with update: true) replace its body with a new version.
+ * Scheduled jobs have no user, so they pass asApp: true.
+ * Returns { url, created, updated }.
+ */
+export async function publishPage(title, storageBody, { update = false, asApp: useApp = false } = {}) {
+  const product = useApp ? asApp() : asUser();
+  const space = await ensureProtocolSpace(product);
   const existing = await ok(
-    await asUser().requestConfluence(route`/wiki/api/v2/spaces/${space.id}/pages?title=${title}&limit=1`),
+    await product.requestConfluence(route`/wiki/api/v2/spaces/${space.id}/pages?title=${title}&limit=1`),
     'find existing page'
   );
   const pageUrl = (p, base) => `${base || ''}${p._links?.webui || ''}`;
-  if (existing.results?.length) return { url: pageUrl(existing.results[0], existing._links?.base), created: false };
+  const found = existing.results?.[0];
+  if (found && !update) return { url: pageUrl(found, existing._links?.base), created: false, updated: false };
+  if (found) {
+    const version = (found.version?.number || 1) + 1;
+    const page = await ok(
+      await product.requestConfluence(route`/wiki/api/v2/pages/${found.id}`, {
+        method: 'PUT',
+        headers: JSON_HEADERS,
+        body: JSON.stringify({ id: found.id, status: 'current', title, body: { representation: 'storage', value: storageBody }, version: { number: version, message: 'Updated by Slice' } }),
+      }),
+      'update page'
+    );
+    return { url: pageUrl(page, page._links?.base || existing._links?.base), created: false, updated: true };
+  }
   const page = await ok(
-    await asUser().requestConfluence(route`/wiki/api/v2/pages`, {
+    await product.requestConfluence(route`/wiki/api/v2/pages`, {
       method: 'POST',
       headers: JSON_HEADERS,
       body: JSON.stringify({ spaceId: space.id, status: 'current', title, body: { representation: 'storage', value: storageBody } }),
     }),
     'create page'
   );
-  return { url: pageUrl(page, page._links?.base), created: true };
+  return { url: pageUrl(page, page._links?.base), created: true, updated: false };
 }

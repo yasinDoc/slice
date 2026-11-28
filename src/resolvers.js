@@ -1,6 +1,6 @@
 // Resolver for the Jira issue panel (UI Kit).
 import ResolverPkg from '@forge/resolver';
-import { panelData, reindexAll, indexIssue, dashboardData, publishSignalBrief, isActionItem, NotWatchedError, isSafetyProject } from './analysis.js';
+import { panelData, reindexAll, indexIssue, dashboardData, publishSignalBrief, publishDigest, isActionItem, NotWatchedError, isSafetyProject } from './analysis.js';
 import { markNotRelated, getSettings, saveSettings, validateSettings, getActionItem } from './store.js';
 import { getIssue, isJiraAdmin } from './atlassian.js';
 import { createSafetyAction } from './actions.js';
@@ -81,6 +81,12 @@ resolver.define('publishBrief', async (req) => {
   const signalId = req.payload?.signalId;
   if (!projectKey || !signalId) throw new Error('Missing project or signal.');
   return publishSignalBrief(projectKey, signalId);
+});
+
+resolver.define('publishDigest', async (req) => {
+  const projectKey = req.payload?.projectKey || req.context?.extension?.project?.key;
+  if (!projectKey) throw new Error('Open Slice from a project.');
+  return publishDigest(projectKey, req.payload?.month);
 });
 
 resolver.define('getDashboard', async (req) => {

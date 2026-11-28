@@ -29,8 +29,10 @@ reads them side by side.
 | **Act** | After a human agrees, Slice creates a linked Jira action item (panel button or Rovo) | `createAction`, `create-safety-action` |
 | **Close the loop** | Each signal tracks its action items, their live status, and recurrence since the first action vs an equal window before | `src/engine/impact.js` |
 | **Brief** | A Confluence page per signal: layers, defences, fixes, stale protocols, linked timeline, decision checklist | `src/engine/brief.js`, `publishPage` |
+| **Watch look-alikes** | A single report naming a known look-alike / sound-alike pair, or a mix-up of a high-alert strength or frequency, is flagged at once with tall-man lettering and advice | `src/engine/lasa.js` |
+| **Share the learning** | A monthly Confluence digest per project: reports vs last month, patterns and "did it work?", fixes, layers, defences, hotspots, questions for the team. Published on demand, or on the 1st of each month by a `scheduledTrigger` when turned on; republishing updates the page in place | `src/engine/digest.js`, `publishDigest`, `onDailySchedule` |
 | **Oversee** | Project dashboard: signals, Swiss cheese profile, top causes, defences that held, weekly trend | `jira:projectPage`, `src/engine/dashboard.js` |
-| **Converse** *(Rovo sites)* | The Slice agent answers questions and drafts an RCA using the same actions | `rovo:agent`, `rovo:skill`, `action` ×7 |
+| **Converse** *(Rovo sites)* | The Slice agent answers questions and drafts an RCA using the same actions | `rovo:agent`, `rovo:skill`, `action` ×8 |
 
 ## 3. Principles
 
@@ -65,9 +67,9 @@ reads them side by side.
 
 | Key | Value |
 |---|---|
-| `report:<ISSUE-KEY>` | `{ key, summary, text, eventDate, category, location, device, deviceModel, drug, shift, outcome, factors[], defences[], tokens[], redactions }`, all redacted |
+| `report:<ISSUE-KEY>` | `{ key, summary, text, eventDate, category, location, device, deviceModel, drug, shift, outcome, factors[], lasa[], defences[], tokens[], language, redactions }`, all redacted |
 | `alert:<signalId>` | `{ keys[], count, at }`: reports already alerted for this signal (one comment per report) |
-| `settings` | `{ projectKeys: ["SAFE"], commentOnSignal: true, minSignalCount: 3, windowDays: 90, thankReporters: true, supportNote: true, supportUrl: "" }` |
+| `settings` | `{ projectKeys: ["SAFE"], commentOnSignal: true, minSignalCount: 3, windowDays: 90, thankReporters: true, autoDigest: false, supportNote: true, supportUrl: "" }` |
 | `action:<ISSUE-KEY>` | `{ key, from, text, strength, createdAt }`: action items Slice created (excluded from indexing via the `slice-action` label) |
 | `thanked:<ACTION-KEY>` | `{ targets[], at }`: reports already thanked for a completed action |
 | `feedback:<ISSUE-KEY>` | `{ notRelated[] }`: matches a user marked "not related", hidden for that report |
@@ -160,7 +162,7 @@ Fixes are listed strongest first, and the agent's prompt tells it never to propo
 
 | Bonus | Module |
 |---|---|
-| Best Agents (entered) | `rovo:agent` Slice, seven reusable `action` modules and the `rovo:skill` safety-rca |
+| Best Agents (entered) | `rovo:agent` Slice, eight reusable `action` modules and the `rovo:skill` safety-rca |
 | Best MCP (not entered) | `rovo:mcp` is included but could not be verified without Rovo |
 | Teamwork Graph | Planned: links reports, protocols, wards and actions in the graph |
 | Marketplace | The no-egress, identifier-free design is built with a listing in mind |

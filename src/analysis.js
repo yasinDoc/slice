@@ -13,6 +13,8 @@ import {
   summarize,
   recommend,
   buildSignalBrief,
+  buildDigest,
+  reportMonths,
   actionImpact,
   describeImpact,
 } from './engine/index.js';
@@ -168,6 +170,7 @@ export async function panelData(key) {
     record: {
       ...brief(record),
       factors: record.factors,
+      lasa: record.lasa || [],
       defences: record.defences.map((id) => DEFENCES.find((d) => d.id === id)?.label || id),
       redactions: record.redactions,
     },
@@ -188,29 +191,67 @@ export async function rcaDraft(key) {
 export { brief };
 
 /** Project-level overview for the Slice dashboard page (permission-aware). */
-export async function dashboardData(projectKey) {
+/**
+ * Everything Slice knows about one safety project: visible records, the dashboard
+ * summary, and each signal's action items, their live status and impact.
+ * asApp is for scheduled jobs, which have no user (no per-user visibility filter).
+ */
+async function projectSnapshot(projectKey, { asApp = false } = {}) {
   const settings = await getSettings();
-  const configured = settings.projectKeys.includes(projectKey);
-  if (!configured) return { configured: false, projectKey, projectKeys: settings.projectKeys };
   const all = (await allRecords()).filter((r) => r.projectKey === projectKey);
-  const allowed = await visibleKeys(all.map((r) => r.key));
-  const records = all.filter((r) => allowed.has(r.key));
+  let records = all;
+  if (!asApp) {
+    const allowed = await visibleKeys(all.map((r) => r.key));
+    records = all.filter((r) => allowed.has(r.key));
+  }
   const asOf = new Date().toISOString().slice(0, 10);
   const summary = summarize(records, { asOf, windowDays: settings.windowDays, minSignalCount: settings.minSignalCount });
   // Close the loop: action items created from reports in each signal, their status,
   // and whether the pattern recurred less after the first one.
   const items = (await allActionItems()).filter((a) => String(a.from).startsWith(`${projectKey}-`));
-  const statuses = await actionStatuses(projectKey, items);
+  const statuses = await actionStatuses(projectKey, items, { asApp });
+  const actions = items
+    .filter((a) => statuses.has(a.key))
+    .map((a) => ({ ...a, status: statuses.get(a.key).name, done: statuses.get(a.key).done }));
+  const impacts = {};
   for (const s of summary.signals) {
-    const mine = items.filter((a) => s.keys.includes(a.from) && statuses.has(a.key));
-    s.actions = mine.map((a) => ({ ...a, status: statuses.get(a.key).name, done: statuses.get(a.key).done }));
+    const mine = actions.filter((a) => s.keys.includes(a.from));
+    s.actions = mine;
     if (mine.length) {
       const since = mine.map((a) => a.createdAt).sort()[0];
       const impact = actionImpact(records.filter((r) => s.keys.includes(r.key)), since, asOf);
       s.impact = { ...impact, text: describeImpact(impact) };
+      impacts[s.id] = s.impact;
     }
   }
-  return { configured: true, projectKey, ...summary };
+  return { settings, records, summary, actions, impacts, asOf };
+}
+
+/** Project-level overview for the Slice dashboard page (permission-aware). */
+export async function dashboardData(projectKey) {
+  const settings = await getSettings();
+  if (!settings.projectKeys.includes(projectKey)) return { configured: false, projectKey, projectKeys: settings.projectKeys };
+  const { summary, records } = await projectSnapshot(projectKey);
+  return { configured: true, projectKey, months: reportMonths(records).slice(0, 6), ...summary };
+}
+
+/**
+ * Publish (or update) the monthly safety learning digest for a project.
+ * month defaults to the current month; asApp is used by the scheduled job.
+ */
+export async function publishDigest(projectKey, month, { asApp = false } = {}) {
+  const settings = await getSettings();
+  if (!settings.projectKeys.includes(projectKey)) throw new NotWatchedError(projectKey);
+  const m = /^\d{4}-\d{2}$/.test(String(month || '')) ? month : new Date().toISOString().slice(0, 7);
+  const { records, actions, impacts } = await projectSnapshot(projectKey, { asApp });
+  const signals = detectSignals(records, {
+    asOf: m === new Date().toISOString().slice(0, 7) ? new Date().toISOString().slice(0, 10) : `${m}-28`,
+    windowDays: settings.windowDays,
+    minSignalCount: settings.minSignalCount,
+  });
+  const digest = buildDigest({ records, signals, actions, month: m, projectKey, baseUrl: await siteUrl(), impacts });
+  const page = await publishPage(digest.title, digest.body, { update: true, asApp });
+  return { ...page, title: digest.title, month: m, stats: digest.stats };
 }
 
 /** Publish a Confluence brief for one signal in a project. */
@@ -233,11 +274,11 @@ export async function publishSignalBrief(projectKey, signalId) {
 }
 
 /** Current Jira status of Slice-created action items the user can see (key -> {name, done}). */
-async function actionStatuses(projectKey, items) {
+async function actionStatuses(projectKey, items, { asApp = false } = {}) {
   const map = new Map();
   if (!items.length) return map;
   const issues = await searchIssues(`project in (${projectKey}) AND labels = slice-action`, {
-    asUser: true,
+    asUser: !asApp,
     fields: ['status'],
     max: 500,
   });

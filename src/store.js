@@ -9,6 +9,7 @@ export const DEFAULT_SETTINGS = {
   thankReporters: true,
   supportNote: true,
   supportUrl: '',
+  autoDigest: false,
 };
 
 export async function getSettings() {
@@ -38,6 +39,7 @@ export function validateSettings(input) {
   if (input.commentOnSignal !== undefined) out.commentOnSignal = Boolean(input.commentOnSignal);
   if (input.thankReporters !== undefined) out.thankReporters = Boolean(input.thankReporters);
   if (input.supportNote !== undefined) out.supportNote = Boolean(input.supportNote);
+  if (input.autoDigest !== undefined) out.autoDigest = Boolean(input.autoDigest);
   if (input.supportUrl !== undefined) {
     const url = String(input.supportUrl).trim();
     if (url && (!/^https:\/\/[^\s"'<>]{3,300}$/.test(url))) {

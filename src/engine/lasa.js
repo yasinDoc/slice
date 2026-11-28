@@ -1,0 +1,80 @@
+// Look-alike / sound-alike (LASA) medicine watch. A single report involving a known
+// confusable pair is flagged straight away, before a pattern of three builds up.
+// Pairs and tall-man lettering follow widely used safety lists (ISMP / FDA tall-man
+// lettering). Hospitals should review and extend this list for their own formulary.
+
+/** Confusable name pairs, with the tall-man lettering used on labels and screens. */
+export const LASA_PAIRS = [
+  { names: ['hydralazine', 'hydroxyzine'], tallMan: ['hydrALAZINE', 'hydrOXYzine'] },
+  { names: ['hydromorphone', 'morphine'], tallMan: ['HYDROmorphone', 'morphine'] },
+  { names: ['dopamine', 'dobutamine'], tallMan: ['DOPamine', 'DOBUTamine'] },
+  { names: ['noradrenaline', 'adrenaline'], tallMan: ['NORadrenaline', 'adrenaline'] },
+  { names: ['norepinephrine', 'epinephrine'], tallMan: ['NORepinephrine', 'EPINEPHrine'] },
+  { names: ['vinblastine', 'vincristine'], tallMan: ['vinBLAStine', 'vinCRIStine'] },
+  { names: ['carboplatin', 'cisplatin'], tallMan: ['CARBOplatin', 'CISplatin'] },
+  { names: ['prednisone', 'prednisolone'], tallMan: ['predniSONE', 'prednisoLONE'] },
+  { names: ['chlorpromazine', 'chlorpropamide'], tallMan: ['chlorproMAZINE', 'chlorproPAMIDE'] },
+  { names: ['clonidine', 'clonazepam'], tallMan: ['cloNIDine', 'clonazePAM'] },
+  { names: ['metformin', 'metronidazole'], tallMan: ['metFORMIN', 'metroNIDAZOLE'] },
+  { names: ['tramadol', 'trazodone'], tallMan: ['traMADol', 'traZODone'] },
+  { names: ['quinine', 'quinidine'], tallMan: ['quiNINE', 'quiNIDine'] },
+  { names: ['sulfasalazine', 'sulfadiazine'], tallMan: ['sulfaSALAzine', 'sulfADIAZINE'] },
+  { names: ['glipizide', 'glyburide'], tallMan: ['glipiZIDE', 'glyBURIDE'] },
+];
+
+/** High-alert medicines where different strengths or frequencies are easily confused. */
+export const STRENGTH_RISKS = [
+  { name: 'potassium chloride', kind: 'strength', advice: 'Remove concentrated potassium from ward stock; use pre-mixed bags and store strengths apart.' },
+  { name: 'heparin', kind: 'strength', advice: 'Stock one heparin strength per area where possible; separate flush (10 units/ml) from treatment strengths.' },
+  { name: 'insulin', kind: 'strength', advice: 'Never abbreviate "units" as "U"; use insulin syringes only; double-check every dose.' },
+  { name: 'morphine', kind: 'strength', advice: 'Separate morphine strengths; check mg vs ml at the bedside.' },
+  { name: 'methotrexate', kind: 'frequency', advice: 'Prescribe oral methotrexate weekly only, with the day of the week written out; flag daily orders in the system.' },
+];
+
+// For strength risks, a rate error ("180 ml/hr instead of 18") is not a strength mix-up,
+// so a bare "instead of" is not enough.
+const STRENGTH_CONFUSION = /\b(?:wrong (?:strength|concentration|vial|ampoule|dose)|mix(?:ed)?[- ]?up|confused|look[- ]alike|sound[- ]alike|similar (?:packaging|labels?)|look(?:ed|s)? (?:very )?similar|picked (?:the wrong|\d+)|by mistake|in error|selected (?:the wrong|in error)|daily instead of weekly|weekly instead of daily|prescribed daily|\d+ ?(?:mg|mmol|units?(?:\/ml)?) instead of)\b/i;
+const has = (text, name) => new RegExp(`(?<![a-z])${name}(?![a-z])`, 'i').test(text);
+const CONFUSION = /\b(?:wrong (?:drug|medication|medicine|strength|dose|concentration|vial|ampoule)|instead of|mix(?:ed)?[- ]?up|confused|look[- ]alike|sound[- ]alike|similar (?:packaging|labels?|names?)|picked the wrong|selected (?:the wrong|in error)|daily instead of weekly|weekly instead of daily|\d+ ?(?:mg|mmol|units?) instead of)\b/i;
+
+/**
+ * Flags for one report. A pair is flagged when both names appear, or when one appears
+ * in a report that describes a mix-up. A strength or frequency risk is flagged when the
+ * medicine appears in a report that describes a mix-up.
+ * @returns {Array<{ id, kind, label, tallMan?, advice }>}
+ */
+export function lasaFlags(text) {
+  const t = String(text || '');
+  const confusion = CONFUSION.test(t);
+  const flags = [];
+  for (const p of LASA_PAIRS) {
+    const found = p.names.filter((n) => has(t, n));
+    if (found.length === 2 || (found.length === 1 && confusion)) {
+      flags.push({
+        id: `pair:${p.names.join('/')}`,
+        kind: 'pair',
+        label: `${p.names[0]} ↔ ${p.names[1]}`,
+        tallMan: p.tallMan,
+        advice: `Use tall-man lettering (${p.tallMan.join(' / ')}) on labels, shelves and screens, and store them apart.`,
+      });
+    }
+  }
+  for (const r of STRENGTH_RISKS) {
+    if (has(t, r.name) && STRENGTH_CONFUSION.test(t)) {
+      flags.push({ id: `${r.kind}:${r.name}`, kind: r.kind, label: `${r.name} (${r.kind === 'strength' ? 'strengths' : 'dosing frequency'})`, advice: r.advice });
+    }
+  }
+  return flags;
+}
+
+/** Group flags across records for the dashboard: one row per pair or medicine. */
+export function lasaWatch(records) {
+  const groups = new Map();
+  for (const r of records) {
+    for (const f of r.lasa || []) {
+      if (!groups.has(f.id)) groups.set(f.id, { ...f, keys: [] });
+      groups.get(f.id).keys.push(r.key);
+    }
+  }
+  return [...groups.values()].sort((a, b) => b.keys.length - a.keys.length);
+}

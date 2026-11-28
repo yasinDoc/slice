@@ -13,12 +13,12 @@ Everything needed for the Devpost form, the demo video and the judges' test run.
 **Category:** Apps for Specialized Industries (healthcare)
 
 **Bonus prizes:**
-- **Best Agents:** `rovo:agent` "Slice", seven reusable `action` modules, and a reusable `rovo:skill` (safety-rca)
+- **Best Agents:** `rovo:agent` "Slice", eight reusable `action` modules, and a reusable `rovo:skill` (safety-rca)
 - *(Optional)* **Marketplace:** add the listing or review-ticket link here if you submit it
 
 > **Note on Rovo (say this plainly in the submission):** Rovo was not available on our test sites (a
 > paid Teamwork Collection trial and a fresh developer site both redirected Rovo chat to the marketing
-> page), so the agent is not shown in the video. The agent, its seven actions and the skill are deployed
+> page), so the agent is not shown in the video. The agent, its eight actions and the skill are deployed
 > and pass lint. Every action is covered by automated tests against mocked Jira and Confluence. The
 > actions call the same code that powers the issue panel and dashboard, and those are verified live.
 > On a Rovo-enabled site, judges can try the prompts in step 9 of the test guide.
@@ -54,20 +54,26 @@ Slice turns Jira (or Jira Service Management) into a patient-safety learning sys
    optional link to the organisation's wellbeing service.
 9. **Works in Bangla.** Reports written in Bangla are understood, redacted and joined to the same
    signals as English reports, which matters for hospitals where English is not the first language.
-10. **Closes the loop on fixes.** Every signal tracks the action items created from it, their live Jira
+10. **Watches look-alike medicines.** One report naming a known look-alike / sound-alike pair
+   (hydrALAZINE / hydrOXYzine) or a strength mix-up (concentrated potassium, weekly methotrexate given
+   daily) is flagged at once with tall-man lettering and storage advice, before a pattern builds up.
+11. **Closes the loop on fixes.** Every signal tracks the action items created from it, their live Jira
    status, and whether the pattern recurred less after the first action ("did it work?").
-11. **Briefs the safety committee.** One click publishes a Confluence "safety signal brief" with the
+12. **Briefs the safety committee.** One click publishes a Confluence "safety signal brief" with the
    evidence, the Swiss cheese layers, the defences that held, ranked fixes, overdue protocols, a timeline
    linked back to Jira, and a decision checklist.
-12. **Shows the big picture** on a project dashboard: active signals, where the holes are, top
+13. **Shares the learning every month.** A Confluence safety learning digest per ward: reports vs
+   last month, patterns and whether fixes worked, the slices that held, hotspots and questions for the
+   team meeting. One click, or automatic on the 1st of each month.
+14. **Shows the big picture** on a project dashboard: active signals, where the holes are, top
    causes, the safeguards that held, and the weekly trend.
-13. **Includes a Rovo agent.** On Rovo-enabled sites, the Slice agent answers "what's emerging?",
+15. **Includes a Rovo agent.** On Rovo-enabled sites, the Slice agent answers "what's emerging?",
    drafts a blame-free root cause analysis and can publish the brief, using the same tested actions
    (not demonstrated live: Rovo was unavailable on our test sites).
 
 ### How we built it
 - **Forge** app, written in JavaScript with UI Kit. Modules: `jira:issuePanel`, `jira:projectPage`,
-  `jira:adminPage`, `trigger` (issue created, updated, deleted), `rovo:agent`, `action` ×7,
+  `jira:adminPage`, `trigger` (issue created, updated, deleted), `scheduledTrigger` (monthly digest), `rovo:agent`, `action` ×8,
   `rovo:skill`, `rovo:mcp`.
 - **A deterministic, explainable engine** (`src/engine/`): a safety-domain lexicon, a redaction
   layer, weighted similarity (category, device, location, drug, factors, shift, text), signal
@@ -82,7 +88,7 @@ Slice turns Jira (or Jira Service Management) into a patient-safety learning sys
   data are restricted to admins.
 - **Measured accuracy.** On a held-out set of 30 differently worded reports: category 97%,
   location 100%, outcome 100%, factors and defences 100%, and zero negation errors. CI enforces it.
-- **Tests.** There are 55 tests: engine unit tests, Forge integration tests against mocked Jira,
+- **Tests.** There are 58 tests: engine unit tests, Forge integration tests against mocked Jira,
   Confluence and storage, and tests for the demo loader.
 
 ### Challenges
@@ -120,7 +126,7 @@ Rovo skills · Rovo MCP · Forge KVS · JavaScript
 ## 2. How Slice meets the main technology requirement
 Slice is a Forge app that integrates with **Jira / Jira Service Management** (issue panel, project
 page, admin page, issue triggers, creating linked action items), **Confluence** (protocol search
-and staleness, demo protocol space), and **Rovo** (`rovo:agent`, seven `action` modules, `rovo:skill`,
+and staleness, demo protocol space), and **Rovo** (`rovo:agent`, eight `action` modules, `rovo:skill`,
 `rovo:mcp`).
 
 ---
@@ -167,7 +173,7 @@ All data is synthetic. The devices (VitaFlow 300, LabelJet 2) are fictional.
 | 2:35 | Recommended fixes → Create action; dashboard → Publish brief → Confluence page | "Fixes ranked by strength. Hard limits beat more training. One click creates a linked task, and another publishes a brief for the safety committee in Confluence." |
 | 3:00 | Create a new report → 🧀 comment appears | "A nurse files a new near-miss. Slice recognises the pattern and says so, without blaming anyone." |
 | 3:30 | Dashboard: the pump card's Actions + "Did it work?" | "And Slice closes the loop: every action, its status, and whether the pattern recurs less once it's done." |
-| 3:50 | Architecture slide | "Forge and UI Kit across Jira and Confluence, plus a Rovo agent with seven actions for sites with Rovo. Runs on Atlassian, no patient identifiers stored, 55 tests, accuracy measured on held-out reports." |
+| 3:50 | Architecture slide | "Forge and UI Kit across Jira and Confluence, plus a Rovo agent with eight actions for sites with Rovo. Runs on Atlassian, no patient identifiers stored, 58 tests, accuracy measured on held-out reports." |
 | 4:15 | Title card | "Slice. Connect the near-misses before the holes line up." |
 
 ---

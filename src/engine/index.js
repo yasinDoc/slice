@@ -10,3 +10,5 @@ export { buildSignalBrief, briefTitle } from './brief.js';
 export { actionImpact, describeImpact } from './impact.js';
 export { thankYouMessage, isDone } from './feedback.js';
 export { translateBangla, normaliseDigits, hasBangla } from './bangla.js';
+export { buildDigest, digestTitle, monthLabel, previousMonth, reportMonths } from './digest.js';
+export { lasaFlags, lasaWatch, LASA_PAIRS, STRENGTH_RISKS } from './lasa.js';

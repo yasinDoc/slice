@@ -143,6 +143,24 @@ function App() {
         </SectionMessage>
       )}
 
+      {record.lasa?.length > 0 && (
+        <SectionMessage appearance="warning" title="Look-alike / sound-alike medicine">
+          <Stack space="space.075">
+            {record.lasa.map((f) => (
+              <Stack key={f.id} space="space.0">
+                <Text>
+                  <Strong>{f.label}</Strong>
+                </Text>
+                <Text size="small">{f.advice}</Text>
+              </Stack>
+            ))}
+            <Text size="small" color="color.text.subtle">
+              Flagged on the first report, before a pattern builds up.
+            </Text>
+          </Stack>
+        </SectionMessage>
+      )}
+
       {data.support && (
         <SectionMessage appearance="information" title="Looking after the team">
           <Text>

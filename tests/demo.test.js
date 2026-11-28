@@ -72,7 +72,9 @@ const product = {
     }
     if (p.startsWith('/wiki/api/v2/spaces/42/pages')) {
       const title = new URLSearchParams(p.split('?')[1]).get('title');
-      const list = pages.filter((x) => !title || x.title === title).map((x) => ({ title: x.title, _links: { webui: `/spaces/CLINPROT/pages/${x.id}` } }));
+      const list = pages
+        .filter((x) => !title || x.title === title)
+        .map((x) => ({ id: x.id, title: x.title, version: { number: x.version || 1 }, _links: { webui: `/spaces/CLINPROT/pages/${x.id}` } }));
       return json({ results: list, _links: { base: 'https://site.atlassian.net/wiki' } });
     }
     if (p === '/wiki/api/v2/pages' && init.method === 'POST') {
@@ -81,6 +83,13 @@ const product = {
       const id = String(pages.length + 1);
       pages.push({ ...body, id });
       return json({ id, _links: { base: 'https://site.atlassian.net/wiki', webui: `/spaces/CLINPROT/pages/${id}` } });
+    }
+    if (/^\/wiki\/api\/v2\/pages\/\d+$/.test(p) && init.method === 'PUT') {
+      const body = JSON.parse(init.body);
+      const page = pages.find((x) => x.id === p.split('/').pop());
+      assert.equal(body.version.number, (page.version || 1) + 1, 'update must bump the version');
+      Object.assign(page, { body: body.body, version: body.version.number });
+      return json({ id: page.id, _links: { base: 'https://site.atlassian.net/wiki', webui: `/spaces/CLINPROT/pages/${page.id}` } });
     }
     if (p.startsWith('/wiki/rest/api/content/search')) return json({ results: [] });
     if (/^\/wiki\/rest\/api\/content\/\d+\/label$/.test(p)) {
@@ -281,4 +290,44 @@ test('harm reports show a staff support note; near-misses do not', async () => {
   await call('saveSettings', { supportNote: false });
   assert.equal((await call('getPanel', { issueKey: harmKey })).support, null);
   await call('saveSettings', { supportNote: true, supportUrl: '' });
+});
+
+test('learning digest: publish, then update in place; Rovo action; monthly schedule', async () => {
+  const call = (functionKey, payload) => app.panelResolver({ call: { functionKey, payload }, context: {} }).then((r) => r?.body ?? r);
+  const dash = await call('getDashboard', { projectKey: 'SAFE' });
+  assert.ok(dash.months.includes('2026-11'));
+  const first = await call('publishDigest', { projectKey: 'SAFE', month: '2026-11' });
+  assert.equal(first.created, true);
+  assert.equal(first.title, 'Safety learning digest: SAFE, November 2026');
+  assert.ok(first.stats.reports > 0 && first.stats.signals > 0);
+  const page = pages.find((x) => x.title === first.title);
+  assert.ok(page.body.value.includes('Patterns this month'));
+  const before = pages.length;
+  const again = await call('publishDigest', { projectKey: 'SAFE', month: '2026-11' });
+  assert.equal(again.updated, true);
+  assert.equal(pages.length, before, 'publishing again updates, never duplicates');
+  assert.equal(page.version, 2);
+  const viaRovo = await app.publishLearningDigestAction({ projectKey: 'SAFE', month: '2026-10' });
+  assert.ok(!viaRovo.error, viaRovo.error);
+  assert.equal(viaRovo.title, 'Safety learning digest: SAFE, October 2026');
+  await assert.rejects(call('publishDigest', { projectKey: 'DEV' }), /not watching/);
+
+  // Scheduled job: nothing unless enabled, and only on the 1st of the month.
+  const count = () => pages.filter((x) => x.title.startsWith('Safety learning digest')).length;
+  mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-01T03:00:00Z') });
+  try {
+    const n0 = count();
+    await app.onDailySchedule();
+    assert.equal(count(), n0, 'off by default');
+    await call('saveSettings', { autoDigest: true });
+    await app.onDailySchedule();
+    assert.ok(pages.some((x) => x.title === 'Safety learning digest: SAFE, November 2026'));
+    mock.timers.setTime(new Date('2026-12-02T03:00:00Z').getTime());
+    const n1 = count();
+    await app.onDailySchedule();
+    assert.equal(count(), n1, 'only on the 1st');
+  } finally {
+    mock.timers.reset();
+    await call('saveSettings', { autoDigest: false });
+  }
 });

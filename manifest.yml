@@ -28,6 +28,7 @@ modules:
         - draft-rca
         - create-safety-action
         - publish-signal-brief
+        - publish-learning-digest
       skills:
         - safety-rca
 
@@ -194,6 +195,26 @@ modules:
           required: false
           description: Safety project key, e.g. SAFE (from get-safety-signals).
 
+    - key: publish-learning-digest
+      name: Publish learning digest
+      function: learning-digest-fn
+      actionVerb: CREATE
+      description: >-
+        Publishes (or updates) the monthly safety learning digest for a project in
+        Confluence: report counts vs last month, patterns, fixes, layers, defences.
+        Only call when the user asks for it.
+      inputs:
+        projectKey:
+          title: Project key
+          type: string
+          required: false
+          description: Safety project key, e.g. SAFE.
+        month:
+          title: Month
+          type: string
+          required: false
+          description: Month as YYYY-MM. Defaults to the current month.
+
   jira:issuePanel:
     - key: slice-panel
       title: Slice · safety signals
@@ -232,7 +253,16 @@ modules:
       filter:
         ignoreSelf: true
 
+  scheduledTrigger:
+    - key: slice-daily
+      function: daily-schedule-fn
+      interval: day
+
   function:
+    - key: daily-schedule-fn
+      handler: index.onDailySchedule
+    - key: learning-digest-fn
+      handler: index.publishLearningDigestAction
     - key: panel-resolver-fn
       handler: index.panelResolver
     - key: on-issue-event-fn

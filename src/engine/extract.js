@@ -3,6 +3,7 @@ import { CATEGORIES, LOCATIONS, DEVICES, DRUGS, FACTORS, DEFENCES } from './lexi
 import { redact } from './redact.js';
 import { topTokens } from './text.js';
 import { translateBangla, normaliseDigits, hasBangla } from './bangla.js';
+import { lasaFlags } from './lasa.js';
 
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
 // Whole-word match that also accepts a simple plural ("wristband" matches "wristbands").
@@ -192,6 +193,7 @@ export function buildRecord({ key, summary, description, created, projectKey }) 
     shift: detectShift(text),
     outcome: detectOutcome(text),
     factors: detectFactors(text),
+    lasa: lasaFlags(text),
     defences: detectDefences(text),
     tokens: topTokens(text),
     redactions: s.redactions + d.redactions,

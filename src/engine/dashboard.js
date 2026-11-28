@@ -3,6 +3,7 @@
 import { CATEGORIES, DEFENCES, LAYERS } from './lexicon.js';
 import { detectSignals, sliceProfile } from './signals.js';
 import { daysBetween } from './text.js';
+import { lasaWatch } from './lasa.js';
 
 const catLabel = (id) => CATEGORIES.find((c) => c.id === id)?.label || 'Other';
 const defLabel = (id) => DEFENCES.find((d) => d.id === id)?.label || id;
@@ -88,6 +89,7 @@ export function summarize(records, opts = {}) {
     locations: countBy(recent, (r) => r.location).slice(0, 6).map(([location, count]) => ({ location, count })),
     defences: countBy(recent.flatMap((r) => r.defences || []), (d) => defLabel(d)).map(([defence, count]) => ({ defence, count })),
     weekly,
+    lasa: lasaWatch(recent),
     latest: [...records]
       .sort((a, b) => String(b.eventDate).localeCompare(a.eventDate) || String(b.key).localeCompare(a.key))
       .slice(0, 8)

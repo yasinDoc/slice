@@ -46,6 +46,7 @@ function App() {
         thankReporters: form.thankReporters,
         supportNote: form.supportNote,
         supportUrl: form.supportUrl || '',
+        autoDigest: form.autoDigest,
       });
       setForm({ ...settings, projectKeys: settings.projectKeys.join(', ') });
       setMsg({ type: 'success', text: 'Saved. Open the Slice dashboard and click "Re-index all reports" to apply new projects.' });
@@ -97,6 +98,11 @@ function App() {
       <Inline space="space.100" alignBlock="center">
         <Toggle id="supportNote" isChecked={form.supportNote} onChange={() => setForm({ ...form, supportNote: !form.supportNote })} isDisabled={!isAdmin} />
         <Label labelFor="supportNote">Show a staff support note on reports where harm reached the patient</Label>
+      </Inline>
+
+      <Inline space="space.100" alignBlock="center">
+        <Toggle id="autoDigest" isChecked={form.autoDigest} onChange={() => setForm({ ...form, autoDigest: !form.autoDigest })} isDisabled={!isAdmin} />
+        <Label labelFor="autoDigest">Publish last month's learning digest to Confluence automatically on the 1st</Label>
       </Inline>
 
       <Stack space="space.100">
