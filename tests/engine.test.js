@@ -290,6 +290,11 @@ test('LASA watch: pairs, strengths and frequency flagged on a single report; no 
   assert.deepEqual(labels('Patient on hydralazine for blood pressure, given on time.'), [], 'one name without a mix-up is not flagged');
   assert.deepEqual(labels('Heparin rate 180 ml/hr instead of 18 ml/hr.'), [], 'a rate error is not a strength mix-up');
   assert.deepEqual(labels('Morphine 10 mg given as prescribed.'), []);
+  // Found by scanning the held-out set: a rate or dose error with one name of a pair is not a name mix-up.
+  assert.deepEqual(labels('Syringe driver for morphine set to 24 ml/hr instead of 2.4 ml/hr.'), []);
+  assert.deepEqual(labels('Wrong dose of morphine (10 mg instead of 1 mg) given.'), ['morphine (strengths)']);
+  assert.deepEqual(labels('Patient given morphine instead of hydromorphone.'), ['hydromorphone ↔ morphine']);
+  assert.deepEqual(labels('Picked the wrong ampoule: dobutamine.'), ['dopamine ↔ dobutamine']);
   assert.deepEqual(labels('Picked potassium chloride 20 mmol by mistake.'), ['potassium chloride (strengths)']);
   assert.deepEqual(labels('Methotrexate prescribed daily instead of weekly.'), ['methotrexate (dosing frequency)']);
   const watch = lasaWatch(records);

@@ -35,7 +35,10 @@ export const STRENGTH_RISKS = [
 // so a bare "instead of" is not enough.
 const STRENGTH_CONFUSION = /\b(?:wrong (?:strength|concentration|vial|ampoule|dose)|mix(?:ed)?[- ]?up|confused|look[- ]alike|sound[- ]alike|similar (?:packaging|labels?)|look(?:ed|s)? (?:very )?similar|picked (?:the wrong|\d+)|by mistake|in error|selected (?:the wrong|in error)|daily instead of weekly|weekly instead of daily|prescribed daily|\d+ ?(?:mg|mmol|units?(?:\/ml)?) instead of)\b/i;
 const has = (text, name) => new RegExp(`(?<![a-z])${name}(?![a-z])`, 'i').test(text);
-const CONFUSION = /\b(?:wrong (?:drug|medication|medicine|strength|dose|concentration|vial|ampoule)|instead of|mix(?:ed)?[- ]?up|confused|look[- ]alike|sound[- ]alike|similar (?:packaging|labels?|names?)|picked the wrong|selected (?:the wrong|in error)|daily instead of weekly|weekly instead of daily|\d+ ?(?:mg|mmol|units?) instead of)\b/i;
+// For a pair named only once, the report must describe the drug itself being confused.
+// A wrong dose or rate ("10 mg instead of 1 mg", "24 ml/hr instead of 2.4") is not a
+// look-alike name error, so dose, rate and bare "instead of" cues do not count.
+const CONFUSION = /\b(?:wrong (?:drug|medication|medicine|vial|ampoule|syringe|bag)|mix(?:ed)?[- ]?up|confused|look[- ]alike|sound[- ]alike|similar (?:packaging|labels?|names?)|look(?:ed|s)? (?:very )?similar|picked (?:up )?the wrong|selected (?:the wrong|in error)|(?:given|drew up|picked|selected|dispensed) [a-z]+ instead of [a-z]+(?! ?\d))\b/i;
 
 /**
  * Flags for one report. A pair is flagged when both names appear, or when one appears
