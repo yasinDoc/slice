@@ -185,7 +185,7 @@ Requirements: **Node 22.3+** and, to deploy, the [Forge CLI](https://developer.a
 
 ```bash
 npm install
-npm test         # 64 tests: engine, held-out accuracy, Forge integration (mocked Jira, Confluence, KVS), demo loader
+npm test         # 68 tests: engine, held-out accuracy, Forge integration (mocked Jira, Confluence, KVS), demo loader
 npm run demo     # run the engine on the demo data offline: signals plus a sample RCA
 ```
 
@@ -223,6 +223,7 @@ manifest.yml            Forge modules and permissions
 src/engine/             Pure, unit-tested logic (redaction, lexicon, similarity, signals,
                         RCA, dashboard, briefs, impact)
 src/analysis.js         Glue between Atlassian data, storage and the engine
+src/api.js              Forge API with retries for rate limits (429, and 503 on reads)
 src/actions.js          Rovo action handlers
 src/triggers.js         Issue event handler (index, forget, signal alert)
 src/resolvers.js        Backend for the panel, dashboard and settings

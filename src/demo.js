@@ -1,7 +1,7 @@
 // One-click demo setup for judges and new installs: creates the synthetic near-miss
 // reports in the safety project and a "Clinical Protocols" Confluence space with
 // protocol pages. Runs as the requesting admin and is idempotent.
-import { asUser, asApp, route } from '@forge/api';
+import { asUser, asApp, route } from './api.js';
 import demo from './demo-data.js';
 
 export const DEMO_LABEL = 'slice-demo';

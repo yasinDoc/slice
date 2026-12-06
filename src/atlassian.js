@@ -1,5 +1,5 @@
 // Thin wrappers over the Jira and Confluence REST APIs.
-import { asApp, asUser as asUserApi, route } from '@forge/api';
+import { asApp, asUser as asUserApi, route } from './api.js';
 
 const as = (asUser) => (asUser ? asUserApi() : asApp());
 

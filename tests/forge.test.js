@@ -28,6 +28,7 @@ const created = [];
 const hidden = new Set(['SAFE-2']); // pretend the user cannot see this one
 const calls = { bulkfetch: 0, search: 0 };
 let bulkfetchDown = false;
+let rateLimitNext = 0;
 
 let isAdmin = true;
 const json = (body, status = 200) => ({ ok: status < 300, status, json: async () => body, text: async () => JSON.stringify(body) });
@@ -50,6 +51,10 @@ function fakeProduct(user) {
         assert.ok(issueIdsOrKeys.length <= 100);
         calls.bulkfetch++;
         if (bulkfetchDown) return json({ errorMessages: ['not available'] }, 404);
+        if (rateLimitNext > 0) {
+          rateLimitNext--;
+          return { ...json({ errorMessages: ['Rate limit exceeded'] }, 429), headers: { get: () => '0.001' } };
+        }
         const found = issueIdsOrKeys.filter((k) => issues.has(k) && !(user && hidden.has(k)));
         return json({ issues: found.map((key) => ({ key })), issueErrors: [] });
       }
@@ -197,6 +202,17 @@ test('permission check costs one request for a panel, not a scan of the project'
   } finally {
     bulkfetchDown = false;
   }
+});
+
+test('a rate-limited Jira call is retried, so the panel still loads', async () => {
+  const { retryOptions } = await import('../src/api.js');
+  retryOptions.maxWaitMs = 5;
+  calls.bulkfetch = 0;
+  rateLimitNext = 2;
+  const res = await app.findSimilarReports({ context: { jira: { issueKey: 'SAFE-5' } } });
+  assert.ok(!res.error, res.error);
+  assert.ok(res.similar.length);
+  assert.equal(calls.bulkfetch, 3, 'two 429s, then success');
 });
 
 test('a report deleted in Jira but still indexed does not break results', async () => {
