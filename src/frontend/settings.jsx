@@ -144,7 +144,7 @@ function App() {
       <Stack space="space.100">
         <Heading size="medium">Demo data</Heading>
         <Text>
-          {`Creates 34 synthetic near-miss reports (fictional devices, no real patients) in ${form.projectKeys.split(',')[0].trim()}, and a "Clinical Protocols" Confluence space with 4 protocol pages, two of them overdue for review. Safe to run twice: nothing is duplicated.`}
+          {`Creates 35 synthetic near-miss reports (fictional devices, no real patients) in ${form.projectKeys.split(',')[0].trim()}, and a "Clinical Protocols" Confluence space with 4 protocol pages, two of them overdue for review. Safe to run twice: nothing is duplicated.`}
         </Text>
         {demo && (
           <SectionMessage appearance={demo.error ? 'error' : 'success'}>

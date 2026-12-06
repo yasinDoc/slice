@@ -106,7 +106,7 @@ report, works out which layers had holes, and tells you when the same holes keep
 1. Install Slice on a site with **Jira** (or Jira Service Management) and **Confluence**.
 2. Create a Jira project with the key **`SAFE`**.
 3. Open **Slice safety signals** in the project sidebar and click **Load demo data** (Jira admins).
-   It creates 34 synthetic near-miss reports and a *Clinical Protocols* Confluence space, then
+   It creates 35 synthetic near-miss reports (one written in Bangla) and a *Clinical Protocols* Confluence space, then
    indexes everything. Clicking twice never duplicates anything. No API token or terminal needed.
    Demo dates are moved so the newest report is 3 days old, and clicking again later refreshes them,
    so the signals never age out of the 90-day window.

@@ -138,9 +138,12 @@ and staleness, demo protocol space), and **Rovo** (`rovo:agent`, eight `action` 
 2. Create a Jira project with key **SAFE**.
 3. In the project sidebar, open **Slice safety signals** → click **Load demo data** (admin).
    (Settings live at Administration → Connected apps → Slice → ⋯ → **Configure**.)
-   You should see *"Demo data ready: 34 reports created … 4 protocol pages in Confluence space CLINPROT."*
+   You should see *"Demo data ready: 35 reports created … 4 protocol pages in Confluence space CLINPROT."*
+   Demo dates are moved so the newest report is 3 days old, so the signals are there whenever you test.
 4. The dashboard now shows 4 signals: pumps on Ward 6, potassium in ICU, specimen labelling in the
-   emergency department, and falls on Ward 3.
+   emergency department, and falls on Ward 3. Above them, the **LASA watch** card lists concentrated
+   potassium (SAFE-6 to SAFE-9) and methotrexate given daily instead of weekly (SAFE-34).
+   Open **SAFE-35**: a report written in Bangla, joined to the same pump signal as the English ones.
 5. Open **SAFE-5** (on a fresh install, click the cheese-slices icon above the description once to add the panel) → the **Slice · safety signals** panel shows the pump signal, the four layers,
    recommended fixes (try **Create action**), similar reports with reasons, and
    *"Infusion pump programming… stale · 56 months"*.
@@ -151,8 +154,14 @@ and staleness, demo protocol space), and **Rovo** (`rovo:agent`, eight `action` 
    interrupted. Second nurse double-checked and caught it."*. Within 1–3 minutes Slice comments
    🧀 on it and adds the `slice-signal` label.
 8. On the pump signal card, after creating an action in step 5, see **Actions** with its live
-   status and **Did it work?** (it reads "too early" for the first 14 days).
-9. **Only if your site has Rovo:** in Rovo chat choose the **Slice** agent and ask
+   status and **Did it work?** (it reads "too early" for the first 14 days). Mark that action
+   **Done**: within a minute every report in the pump pattern gets a 🙏 *"Your report made a
+   difference"* comment.
+9. On the dashboard, under **Monthly learning digest**, click **Publish learning digest** and open
+   the Confluence page: this month's reports vs last month, patterns and whether fixes worked.
+10. In Settings, add `POTASSIUM chloride / SODIUM chloride` under *Your own look-alike / sound-alike
+   medicines* and save. The dashboard's LASA watch shows the pair at once, tagged *your list*.
+11. **Only if your site has Rovo:** in Rovo chat choose the **Slice** agent and ask
    *"What safety signals are emerging this month?"* or *"Draft an RCA for SAFE-5"*. (We could not
    test this live because Rovo was unavailable on our sites.)
 
@@ -160,22 +169,31 @@ All data is synthetic. The devices (VitaFlow 300, LabelJet 2) are fictional.
 
 ---
 
-## 4. Demo video script (4:30)
+## 4. Demo video script (about 4:50)
+
+Record on the demo site after **Load demo data**, so the dates are current. Pre-create one action
+item from SAFE-5 before recording, so step 3:40 has something to mark Done.
 
 | Time | Show | Say |
 |---|---|---|
 | 0:00 | A hospital ward photo or title card | "Most harm to patients in hospital shows up first as a near-miss, one nobody connected to the others." |
-| 0:20 | Swiss cheese diagram (Slice logo) | "Every safety system has layers. Each has holes. Harm happens when the holes line up. Slice shows you where they're lining up." |
-| 0:40 | SAFE project → Load demo data | "34 synthetic near-miss reports and a Confluence protocol space, in one click." |
-| 1:00 | Dashboard: tiles, 4 signal cards | "Four patterns Slice found on its own. Six pump errors on Ward 6, all on the same device." |
-| 1:30 | Swiss cheese tab and charts | "Preconditions failed in every one: a confusing keypad, interruptions, fatigue. And here's what held: the pump's dose limit." |
-| 2:00 | SAFE-5 panel | "On the report itself: the signal, the layers, similar reports with the reason for each match…" |
-| 2:20 | Protocol "stale · 56 months" | "…and the infusion protocol that hasn't been reviewed in 56 months." |
-| 2:35 | Recommended fixes → Create action; dashboard → Publish brief → Confluence page | "Fixes ranked by strength. Hard limits beat more training. One click creates a linked task, and another publishes a brief for the safety committee in Confluence." |
-| 3:00 | Create a new report → 🧀 comment appears | "A nurse files a new near-miss. Slice recognises the pattern and says so, without blaming anyone." |
-| 3:30 | Dashboard: the pump card's Actions + "Did it work?" | "And Slice closes the loop: every action, its status, and whether the pattern recurs less once it's done." |
-| 3:50 | Architecture slide | "Forge and UI Kit across Jira and Confluence, plus a Rovo agent with eight actions for sites with Rovo. Runs on Atlassian, no patient identifiers stored, 59 tests, accuracy measured on held-out reports." |
-| 4:15 | Title card | "Slice. Connect the near-misses before the holes line up." |
+| 0:15 | Swiss cheese diagram (Slice logo) | "Every safety system has layers. Each has holes. Harm happens when the holes line up. Slice shows you where they're lining up." |
+| 0:35 | SAFE project → Load demo data | "35 synthetic near-miss reports and a Confluence protocol space, in one click." |
+| 0:50 | Dashboard: tiles, 4 signal cards | "Four patterns Slice found on its own. Six pump errors on Ward 6, all on the same device." |
+| 1:10 | LASA watch card | "Some risks shouldn't wait for a pattern. One report of concentrated potassium picked by mistake is flagged at once, with the fix: take it off the ward." |
+| 1:25 | Swiss cheese tab | "Preconditions failed in every pump report: a confusing keypad, interruptions, fatigue. And here's what held most often: the pump's own dose limit." |
+| 1:45 | SAFE-5 panel, then SAFE-35 | "On the report itself: the signal, the layers, similar reports with the reason for each match. This one was written in Bangla. Slice understood it and joined it to the same pattern." |
+| 2:15 | Protocol "stale · 56 months" | "…and the infusion protocol that hasn't been reviewed in 56 months." |
+| 2:25 | Recommended fixes → Create action; Publish brief → Confluence page | "Fixes ranked by strength. Hard limits beat more training. One click creates a linked task, and another publishes a brief for the safety committee." |
+| 2:55 | Create a new report → 🧀 comment appears | "A nurse files a new near-miss. Slice recognises the pattern and says so, without blaming anyone." |
+| 3:20 | Pump card: Actions + "Did it work?" | "Slice closes the loop: every action, its status, and whether the pattern recurs less once it's done." |
+| 3:40 | Mark the action Done → 🙏 comment on a pump report | "When the fix is done, every nurse who reported it is told: your report made a difference. That's how reporting grows." |
+| 4:00 | Publish learning digest → Confluence page | "And once a month, the whole ward gets the learning: what was reported, what changed, what held." |
+| 4:20 | Architecture slide | "Forge and UI Kit across Jira and Confluence, plus a Rovo agent with eight actions for sites with Rovo. Runs on Atlassian, no patient identifiers stored, 59 tests, accuracy measured on held-out reports." |
+| 4:40 | Title card | "Slice. Connect the near-misses before the holes line up." |
+
+Tips: record at 1920×1080 with the browser zoomed to 110%; trim the 1–3 minute wait for the 🧀
+comment and the thank-you; keep each shot under 30 seconds.
 
 ---
 
