@@ -41,6 +41,13 @@ const RULES = [
   { tag: '[ID]', re: /(?:এমআরএন|হাসপাতাল\s*(?:নম্বর|নং)|রেজিস্ট্রেশন\s*(?:নম্বর|নং)|রোগীর\s*আইডি)\s*[:ঃ]?\s*[A-Z0-9][A-Z0-9 -]{2,14}\d/g },
   // "ঠিকানা: ..." (address), up to the end of the sentence
   { tag: '[ADDRESS]', re: /(?<lead>ঠিকানা\s*[:ঃ]\s*)[^।.\n]{3,80}/g, keepGroup: 'lead' },
+  // Bangla name without a title or label: a word followed by a common Bangladeshi family
+  // name, "রহিম উদ্দিনকে" -> "[NAME]কে". The case ending is kept so the sentence still reads.
+  {
+    tag: '[NAME]',
+    re: /(?<![ঀ-৿])[ঀ-৿]+\s+(?:উদ্দিন|উদ্দীন|বেগম|খাতুন|আক্তার|আখতার|হোসেন|হোসাইন|আহমেদ|আহমদ|রহমান|চৌধুরী|মিয়া|মিঞা|তালুকদার|ভূঁইয়া|সিকদার|মজুমদার|সাহা|ঘোষ|দত্ত|চক্রবর্তী|ভট্টাচার্য|মুখার্জি|ব্যানার্জি)(?<after>কে|র|এর|ের)?(?![ঀ-৿])/g,
+    keepAfter: 'after',
+  },
   // Bangla bed numbers: "বেড ১২" (digits are normalised to ASCII before redaction)
   { tag: 'bed [N]', re: /বেড\s*(?:নং\.?\s*)?\d+/g },
   // Bed / room numbers can identify a patient on a given night
@@ -58,10 +65,9 @@ export function redact(text) {
   for (const rule of RULES) {
     out = out.replace(rule.re, (...args) => {
       redactions++;
-      if (rule.keepGroup) {
-        const groups = args[args.length - 1];
-        return `${groups[rule.keepGroup]}${rule.tag}`;
-      }
+      const groups = args[args.length - 1];
+      if (rule.keepGroup) return `${groups[rule.keepGroup]}${rule.tag}`;
+      if (rule.keepAfter) return `${rule.tag}${groups[rule.keepAfter] || ''}`;
       return rule.tag;
     });
   }

@@ -63,6 +63,10 @@ test('redaction: year-first and "born" dates of birth, "Pt" names, street addres
   ]) {
     assert.ok(!bn(input).includes(leak), `${input} -> ${bn(input)}`);
   }
+  // A bare name ending in a common family name, with the case ending kept.
+  assert.equal(bn('রোগী রহিম উদ্দিনকে ভুল ওষুধ দেওয়া হয়েছে'), 'রোগী [NAME]কে ভুল ওষুধ দেওয়া হয়েছে');
+  // Family names that are also everyday words are not used: "the government hospital".
+  assert.equal(bn('সরকারি হাসপাতালের সরকার নীতি'), 'সরকারি হাসপাতালের সরকার নীতি');
   // Ordinary Bangla sentences are kept whole: "the patient fell, no injury".
   assert.equal(bn('রোগী পড়ে গিয়েছিলেন, কোনো আঘাত নেই।'), 'রোগী পড়ে গিয়েছিলেন, কোনো আঘাত নেই।');
   // Event dates drive the signals, so they are never redacted.
