@@ -100,6 +100,10 @@ export async function markNotRelated(key, otherKey) {
 }
 
 /** Action items Slice created: { key, from, text, strength, createdAt }. */
+// Months whose learning digest the scheduler has already published, per project.
+export const getDigestDone = (projectKey, month) => kvs.get(safeKey(`digest-done:${projectKey}:${month}`));
+export const saveDigestDone = (projectKey, month, value) => kvs.set(safeKey(`digest-done:${projectKey}:${month}`), value);
+
 export const saveActionItem = (item) => kvs.set(`action:${item.key}`, item);
 export const getActionItem = (key) => kvs.get(`action:${key}`);
 /** Action items whose reporters have already been thanked (once per action). */

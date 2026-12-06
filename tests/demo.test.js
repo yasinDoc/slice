@@ -9,6 +9,7 @@ const pages = [];
 const comments = [];
 const labels = [];
 let spaceExists = false;
+let confluenceDown = false;
 let isAdmin = true;
 const json = (body, status = 200) => ({ ok: status < 300, status, json: async () => body, text: async () => JSON.stringify(body) });
 
@@ -83,6 +84,7 @@ const product = {
       spaceExists = true;
       return json({ id: '42', key: 'CLINPROT' });
     }
+    if (confluenceDown) return json({ message: 'Service unavailable' }, 500);
     if (p.startsWith('/wiki/api/v2/spaces/42/pages')) {
       const title = new URLSearchParams(p.split('?')[1]).get('title');
       const list = pages
@@ -364,22 +366,35 @@ test('learning digest: publish, then update in place; Rovo action; monthly sched
   assert.equal(viaRovo.title, 'Safety learning digest: SAFE, October 2026');
   await assert.rejects(call('publishDigest', { projectKey: 'DEV' }), /not watching/);
 
-  // Scheduled job: nothing unless enabled, and only on the 1st of the month.
-  const count = () => pages.filter((x) => x.title.startsWith('Safety learning digest')).length;
+  // Scheduled job: off by default; from the 1st, retried daily after a failure for the
+  // first week; published once, never twice.
+  const version = () => pages.find((x) => x.title === 'Safety learning digest: SAFE, November 2026')?.version || 1;
+  const day = (d) => mock.timers.setTime(new Date(`2026-12-${d}T03:00:00Z`).getTime());
   mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-01T03:00:00Z') });
   try {
-    const n0 = count();
+    const v0 = version();
     await app.onDailySchedule();
-    assert.equal(count(), n0, 'off by default');
+    assert.equal(version(), v0, 'off by default');
     await call('saveSettings', { autoDigest: true });
+    confluenceDown = true; // the run on the 1st fails
     await app.onDailySchedule();
-    assert.ok(pages.some((x) => x.title === 'Safety learning digest: SAFE, November 2026'));
-    mock.timers.setTime(new Date('2026-12-02T03:00:00Z').getTime());
-    const n1 = count();
+    confluenceDown = false;
+    assert.equal(version(), v0);
+    assert.ok(!store.has('digest-done:SAFE:2026-11'));
+    day('02'); // retried the next day, and remembered
     await app.onDailySchedule();
-    assert.equal(count(), n1, 'only on the 1st');
+    assert.equal(version(), v0 + 1);
+    assert.ok(store.get('digest-done:SAFE:2026-11').url);
+    day('03'); // never published twice
+    await app.onDailySchedule();
+    assert.equal(version(), v0 + 1);
+    store.delete('digest-done:SAFE:2026-11');
+    day('08'); // after the first week it no longer tries
+    await app.onDailySchedule();
+    assert.equal(version(), v0 + 1);
   } finally {
     mock.timers.reset();
+    confluenceDown = false;
     await call('saveSettings', { autoDigest: false });
   }
 });
