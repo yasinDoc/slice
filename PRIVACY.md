@@ -34,10 +34,12 @@ Atlassian cloud environment:
 | Stored item | Contents |
 |---|---|
 | Report records | The issue key, a **redacted** copy of the summary and description, and derived facets (category, location, device, drug, shift, outcome, contributing factors, defences, keywords, event date) |
-| Settings | Safety project keys, signal threshold, look-back window, comment setting |
+| Settings | Safety project keys, signal threshold, look-back window, comment, thank-you and digest switches, staff support link, your own look-alike medicine pairs |
 | Alert markers | Which reports have already received a signal comment |
 | Feedback | Report pairs a user marked "not related" |
 | Action references | Keys and text of action items Slice created, and the report they came from |
+| Thank-you markers | Which reports were already thanked for a completed action |
+| Digest markers | Which months' learning digests the scheduler has published, with the page link |
 
 **Redaction.** Before storing a report, Slice removes patient names written with titles or after the
 word "patient", medical record and hospital numbers, dates of birth, phone numbers, email addresses,
@@ -50,9 +52,14 @@ Slice does **not** store Atlassian account IDs, names or email addresses.
 Only when a user or administrator asks it to, or as configured:
 - A comment and the label `slice-signal` on a report that joins a recurring pattern (can be turned off in settings).
 - Jira action items (label `slice-action`) linked to a report, when a user clicks **Create action**.
-- Confluence pages: protocol demo pages (**Load demo data**) and safety signal briefs (**Publish brief**).
+- A thank-you comment on each report in a pattern when an action item from it is done (can be turned off in settings). It never names anyone.
+- Confluence pages: protocol demo pages (**Load demo data**), safety signal briefs (**Publish brief**) and monthly learning digests (**Publish learning digest**, or automatically on the 1st if an administrator turns it on).
 
-These are created with the permissions of the user who clicked, or of the app for automatic comments.
+These are created with the permissions of the user who clicked, or of the app for automatic comments
+and the automatic digest. Because the automatic digest is published by the app, it counts every
+safety report, including any behind Jira issue security. It contains only counts, pattern titles,
+fixes and issue keys, never report text, and is published to the *Clinical Protocols* space, whose
+access your administrators control.
 
 ## 5. Sharing and transfers
 - Slice makes **no external network calls**. Data never leaves Atlassian's platform.

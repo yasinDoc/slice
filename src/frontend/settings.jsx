@@ -107,6 +107,13 @@ function App() {
         <Toggle id="autoDigest" isChecked={form.autoDigest} onChange={() => setForm({ ...form, autoDigest: !form.autoDigest })} isDisabled={!isAdmin} />
         <Label labelFor="autoDigest">Publish last month's learning digest to Confluence automatically on the 1st</Label>
       </Inline>
+      {form.autoDigest && (
+        <HelperMessage>
+          The automatic digest is published by Slice itself, so it counts every safety report, including any
+          behind Jira issue security. It shows only counts, pattern titles, fixes and issue keys, never report
+          text. It goes to the Clinical Protocols space; limit that space if the counts are sensitive.
+        </HelperMessage>
+      )}
 
       <Stack space="space.100">
         <Label labelFor="supportUrl">Staff support link (optional)</Label>
