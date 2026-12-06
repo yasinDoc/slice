@@ -3,6 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import cases from './eval-set.js';
+import lasaCases from './lasa-eval-set.js';
 import { buildRecord } from '../src/engine/index.js';
 
 const results = cases.map((c, i) => {
@@ -39,6 +40,24 @@ test('evaluation report', () => {
   console.log(`    ${'bangla fully correct'.padEnd(20)} ${pct(banglaFully)} (${bangla.length} reports)`);
   for (const x of results.filter((y) => y.misses.length)) console.log(`    #${x.i}: ${x.misses.join('; ')}`);
 });
+
+// Look-alike / sound-alike medicine watch, on its own held-out set.
+const lasa = lasaCases.map((c, i) => {
+  const got = buildRecord({ key: `LASA-${i + 1}`, summary: '', description: c.text }).lasa.map((f) => f.label);
+  return { i: i + 1, missed: c.flags.filter((f) => !got.includes(f)), extra: got.filter((f) => !c.flags.includes(f)) };
+});
+const lasaExpected = lasaCases.reduce((n, c) => n + c.flags.length, 0);
+const lasaRecall = (lasaExpected - lasa.reduce((n, x) => n + x.missed.length, 0)) / lasaExpected;
+const lasaFalseAlarms = lasa.reduce((n, x) => n + x.extra.length, 0);
+
+test('look-alike medicine report', () => {
+  console.log(`\n  Look-alike / sound-alike set (${lasaCases.length} reports, ${lasaExpected} expected flags)`);
+  console.log(`    flags found          ${Math.round(lasaRecall * 100)}%`);
+  console.log(`    false alarms         ${lasaFalseAlarms}`);
+  for (const x of lasa.filter((y) => y.missed.length || y.extra.length)) console.log(`    #${x.i}: missed ${x.missed} extra ${x.extra}`);
+});
+test('look-alike medicines: ≥ 85% of expected flags found', () => assert.ok(lasaRecall >= 0.85, `recall ${lasaRecall}`));
+test('look-alike medicines: at most 1 false alarm', () => assert.ok(lasaFalseAlarms <= 1, `false alarms ${lasaFalseAlarms}`));
 
 test('Bangla reports: at least 80% fully correct', () => assert.ok(banglaFully >= 0.8, `bangla ${banglaFully}`));
 

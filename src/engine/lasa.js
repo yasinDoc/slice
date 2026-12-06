@@ -33,7 +33,7 @@ export const STRENGTH_RISKS = [
 
 // For strength risks, a rate error ("180 ml/hr instead of 18") is not a strength mix-up,
 // so a bare "instead of" is not enough.
-const STRENGTH_CONFUSION = /\b(?:wrong (?:strength|concentration|vial|ampoule|dose)|mix(?:ed)?[- ]?up|confused|look[- ]alike|sound[- ]alike|similar (?:packaging|labels?)|look(?:ed|s)? (?:very )?similar|picked (?:the wrong|\d+)|by mistake|in error|selected (?:the wrong|in error)|daily instead of weekly|weekly instead of daily|prescribed daily|\d+ ?(?:mg|mmol|units?(?:\/ml)?) instead of)\b/i;
+const STRENGTH_CONFUSION = /\b(?:wrong (?:strength|concentration|vial|ampoule|dose)|mix(?:ed)?[- ]?up|confused|look[- ]alike|sound[- ]alike|similar (?:packaging|labels?)|look(?:ed|s)? (?:very )?similar|picked (?:the wrong|\d+)|(?:picked|taken|drawn|grabbed|selected)(?: up| out)? instead of|same colou?r (?:cap|label|packaging|box)|by mistake|in error|selected (?:the wrong|in error)|daily instead of weekly|weekly instead of daily|prescribed daily|\d+ ?(?:mg|mmol|units?(?:\/ml)?) instead of)\b/i;
 const has = (text, name) => new RegExp(`(?<![a-z])${name}(?![a-z])`, 'i').test(text);
 // For a pair named only once, the report must describe the drug itself being confused.
 // A wrong dose or rate ("10 mg instead of 1 mg", "24 ml/hr instead of 2.4") is not a
@@ -49,7 +49,10 @@ const CONFUSION = /\b(?:wrong (?:drug|medication|medicine|vial|ampoule|syringe|b
 export function lasaFlags(text) {
   const t = String(text || '');
   const flags = pairFlags(t, LASA_PAIRS);
+  // A medicine already flagged in a name mix-up is not also a strength mix-up.
+  const inPair = new Set(flags.flatMap((f) => f.id.slice(5).split('/')));
   for (const r of STRENGTH_RISKS) {
+    if (inPair.has(r.name)) continue;
     if (has(t, r.name) && STRENGTH_CONFUSION.test(t)) {
       flags.push({ id: `${r.kind}:${r.name}`, kind: r.kind, label: `${r.name} (${r.kind === 'strength' ? 'strengths' : 'dosing frequency'})`, advice: r.advice });
     }

@@ -146,7 +146,10 @@ Slice's extraction is measured on a **held-out evaluation set** ([`tests/eval-se
 30 English near-miss reports written independently of the demo data, in varied wording and shorthand,
 labelled the way a patient-safety reviewer would, plus 6 Bangla reports. CI fails if accuracy drops
 below the thresholds. (The Bangla cases were written alongside the Bangla vocabulary, so they show it
-works but are not as independent as the English set.)
+works but are not as independent as the English set.) The look-alike medicine watch has its own
+set ([`tests/lasa-eval-set.js`](tests/lasa-eval-set.js)): 17 reports that should be flagged, in varied
+wording, and 13 that name the same medicines but describe a different error, such as a pump rate,
+a late dose or an allergy.
 
 | Measure | Result | Threshold |
 |---|---|---|
@@ -156,10 +159,15 @@ works but are not as independent as the English set.)
 | Contributing factors and defences found | **100%** | ≥ 85% |
 | Negated phrases wrongly counted | **0** | must be 0 |
 | Bangla reports fully correct (6) | **100%** | ≥ 80% |
+| Look-alike medicine flags found (17, in 30 reports) | **100%** | ≥ 85% |
+| Look-alike false alarms (13 reports that should not flag) | **0** | ≤ 1 |
 
 Building the set found real weaknesses, and each one is now fixed: drug names did not count towards
 *medication*, *"no double check was done"* was read as a defence that held, *"a CT showing a bleed"*
 was read as harm to the patient, and falls without injury were not separated from near-misses.
+The look-alike set scored 94% with 1 false alarm on its first run: *"vial picked up instead of"*
+was not read as a strength mix-up, and a hydromorphone / morphine name mix-up was also flagged as a
+morphine strength error. Both are fixed.
 The one remaining disagreement (a misheard verbal order filed as *medication* rather than
 *communication*) is a judgement call, so the engine was left as it is rather than tuned to the test.
 
@@ -177,7 +185,7 @@ Requirements: **Node 22.3+** and, to deploy, the [Forge CLI](https://developer.a
 
 ```bash
 npm install
-npm test         # 59 tests: engine, held-out accuracy, Forge integration (mocked Jira, Confluence, KVS), demo loader
+npm test         # 62 tests: engine, held-out accuracy, Forge integration (mocked Jira, Confluence, KVS), demo loader
 npm run demo     # run the engine on the demo data offline: signals plus a sample RCA
 ```
 
