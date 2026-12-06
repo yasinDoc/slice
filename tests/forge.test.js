@@ -26,6 +26,8 @@ const comments = [];
 const labels = [];
 const created = [];
 const hidden = new Set(['SAFE-2']); // pretend the user cannot see this one
+const calls = { bulkfetch: 0, search: 0 };
+let bulkfetchDown = false;
 
 let isAdmin = true;
 const json = (body, status = 200) => ({ ok: status < 300, status, json: async () => body, text: async () => JSON.stringify(body) });
@@ -42,7 +44,17 @@ function fakeProduct(user) {
       if (p.startsWith('/rest/api/3/mypermissions')) {
         return json({ permissions: { ADMINISTER: { havePermission: isAdmin } } });
       }
+      if (p === '/rest/api/3/issue/bulkfetch') {
+        // Like real Jira: only issues the caller can see; missing keys are skipped.
+        const { issueIdsOrKeys } = JSON.parse(init.body);
+        assert.ok(issueIdsOrKeys.length <= 100);
+        calls.bulkfetch++;
+        if (bulkfetchDown) return json({ errorMessages: ['not available'] }, 404);
+        const found = issueIdsOrKeys.filter((k) => issues.has(k) && !(user && hidden.has(k)));
+        return json({ issues: found.map((key) => ({ key })), issueErrors: [] });
+      }
       if (p === '/rest/api/3/search/jql') {
+        calls.search++;
         const { jql } = JSON.parse(init.body);
         const keyList = jql.match(/key in \(([^)]+)\)/);
         let list = [...issues.values()];
@@ -167,6 +179,24 @@ test('find-similar-reports respects user permissions', async () => {
   const keys = res.similar.map((s) => s.key);
   assert.ok(keys.includes('SAFE-1') && keys.includes('SAFE-3'), keys.join());
   assert.ok(!keys.includes('SAFE-2'), 'hidden issue must not be returned');
+});
+
+test('permission check costs one request for a panel, not a scan of the project', async () => {
+  calls.bulkfetch = 0;
+  calls.search = 0;
+  const res = await app.findSimilarReports({ context: { jira: { issueKey: 'SAFE-5' } } });
+  assert.ok(res.similar.length);
+  assert.equal(calls.bulkfetch, 1);
+  assert.equal(calls.search, 0, 'no project-wide search');
+  // If bulk fetch is unavailable, the old project search still gives the right answer.
+  bulkfetchDown = true;
+  try {
+    const fallback = await app.findSimilarReports({ context: { jira: { issueKey: 'SAFE-5' } } });
+    assert.deepEqual(fallback.similar.map((s) => s.key), res.similar.map((s) => s.key));
+    assert.ok(!fallback.similar.some((s) => s.key === 'SAFE-2'));
+  } finally {
+    bulkfetchDown = false;
+  }
 });
 
 test('a report deleted in Jira but still indexed does not break results', async () => {

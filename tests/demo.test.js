@@ -20,6 +20,11 @@ const product = {
     if (p === '/rest/api/3/project/SAFE') {
       return json({ issueTypes: [{ id: '1', name: 'Sub-task', subtask: true }, { id: '2', name: 'Task', subtask: false }] });
     }
+    if (p === '/rest/api/3/issue/bulkfetch') {
+      const { issueIdsOrKeys } = JSON.parse(init.body);
+      const known = new Set(issues.map((i) => i.key));
+      return json({ issues: issueIdsOrKeys.filter((k) => known.has(k)).map((key) => ({ key })), issueErrors: [] });
+    }
     if (p === '/rest/api/3/search/jql') {
       const { jql } = JSON.parse(init.body);
       const label = jql.match(/labels = ([a-z-]+)/)?.[1];

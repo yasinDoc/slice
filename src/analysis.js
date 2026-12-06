@@ -76,7 +76,10 @@ export async function reindexAll({ max = REINDEX_MAX } = {}) {
   // always re-indexed. Older ones stay as the trigger indexed them.
   const issues = await searchIssues(`project in (${projectKeys.join(',')}) ORDER BY created DESC`, { max });
   const reports = issues.filter((i) => !isActionItem(i));
-  for (const issue of reports) await saveRecord(recordFromIssue(issue));
+  // Save in parallel batches: one write at a time is too slow for large projects.
+  for (let i = 0; i < reports.length; i += 10) {
+    await Promise.all(reports.slice(i, i + 10).map((issue) => saveRecord(recordFromIssue(issue))));
+  }
   const live = new Set(reports.map((i) => i.key));
   // Drop records from projects that are not (or no longer) safety projects. Records for
   // deleted issues are dropped only when the search saw the whole project: a report

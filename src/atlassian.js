@@ -38,9 +38,42 @@ export async function searchIssues(jql, { asUser = false, max = 500, fields = IS
   return issues;
 }
 
-/** Of the given keys, return the ones the current user is allowed to see. */
+/**
+ * Of the given keys, return the ones the current user is allowed to see.
+ * Checks only these keys, 100 per request, a few requests at a time, so the cost
+ * grows with what is shown, not with the size of the project. Missing keys (deleted
+ * reports) are skipped by Jira without failing the request.
+ */
 export async function visibleKeys(keys) {
-  if (!keys.length) return new Set();
+  const unique = [...new Set(keys)];
+  if (!unique.length) return new Set();
+  const chunks = [];
+  for (let i = 0; i < unique.length; i += 100) chunks.push(unique.slice(i, i + 100));
+  const out = new Set();
+  try {
+    for (let i = 0; i < chunks.length; i += 5) {
+      const pages = await Promise.all(
+        chunks.slice(i, i + 5).map(async (chunk) => {
+          const res = await asUserApi().requestJira(route`/rest/api/3/issue/bulkfetch`, {
+            method: 'POST',
+            headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+            body: JSON.stringify({ issueIdsOrKeys: chunk, fields: ['summary'] }),
+          });
+          if (!res.ok) throw new Error(`bulkfetch ${res.status}`);
+          return res.json();
+        })
+      );
+      for (const p of pages) for (const issue of p.issues || []) out.add(issue.key);
+    }
+    return out;
+  } catch (e) {
+    console.warn('slice: bulk visibility check failed, using project search', e.message);
+    return visibleKeysBySearch(unique);
+  }
+}
+
+/** Fallback: search the reports' projects as the user (newest first, capped). */
+async function visibleKeysBySearch(keys) {
   // Search by project, not "key in (...)": Jira rejects the whole query if any key
   // no longer exists (e.g. a deleted report still in Slice's index).
   const projects = [...new Set(keys.map((k) => String(k).split('-')[0]))].filter((p) => /^[A-Z][A-Z0-9_]*$/.test(p));
