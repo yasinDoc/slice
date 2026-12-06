@@ -5,13 +5,20 @@ import { test, mock, before } from 'node:test';
 import assert from 'node:assert/strict';
 import seed from '../src/demo-data.js';
 
+// Move the demo dates forward, as the loader does, so the newest report is 3 days old
+// and the test does not depend on the day it runs.
+const DAY = 86400000;
+const newest = seed.reports.map((r) => r.date).sort().pop();
+const today = Date.parse(`${new Date().toISOString().slice(0, 10)}T00:00:00Z`);
+const offset = Math.max(0, Math.round((today - 3 * DAY - Date.parse(`${newest}T00:00:00Z`)) / DAY));
+const shift = (d) => new Date(Date.parse(`${d}T00:00:00Z`) + offset * DAY).toISOString().slice(0, 10);
 const adf = (t) => ({ type: 'doc', version: 1, content: t.split('\n').map((l) => ({ type: 'paragraph', content: l ? [{ type: 'text', text: l }] : [] })) });
 const issues = new Map(
   seed.reports.map((r, i) => [
     `SAFE-${i + 1}`,
     {
       key: `SAFE-${i + 1}`,
-      fields: { summary: r.summary, description: adf(`Date of event: ${r.date}\n${r.description}`), created: `${r.date}T10:00:00.000Z`, project: { key: 'SAFE' } },
+      fields: { summary: r.summary, description: adf(`Date of event: ${shift(r.date)}\n${r.description}`), created: `${shift(r.date)}T10:00:00.000Z`, project: { key: 'SAFE' } },
     },
   ])
 );

@@ -5,6 +5,7 @@ import ForgeReconciler, {
   Heading,
   Text,
   Textfield,
+  TextArea,
   Toggle,
   Label,
   HelperMessage,
@@ -12,6 +13,7 @@ import ForgeReconciler, {
   SectionMessage,
   Spinner,
 } from '@forge/react';
+import { errorText } from './errors.js';
 import { invoke } from '@forge/bridge';
 
 function App() {
@@ -27,7 +29,7 @@ function App() {
         setIsAdmin(isAdmin);
         setForm({ ...settings, projectKeys: settings.projectKeys.join(', ') });
       })
-      .catch((e) => setMsg({ type: 'error', text: e.message }));
+      .catch((e) => setMsg({ type: 'error', text: errorText(e) }));
   }, []);
 
   if (!form) return msg ? <SectionMessage appearance="error"><Text>{msg.text}</Text></SectionMessage> : <Spinner />;
@@ -47,11 +49,12 @@ function App() {
         supportNote: form.supportNote,
         supportUrl: form.supportUrl || '',
         autoDigest: form.autoDigest,
+        lasaPairs: form.lasaPairs || '',
       });
       setForm({ ...settings, projectKeys: settings.projectKeys.join(', ') });
       setMsg({ type: 'success', text: 'Saved. Open the Slice dashboard and click "Re-index all reports" to apply new projects.' });
     } catch (e) {
-      setMsg({ type: 'error', text: e.message });
+      setMsg({ type: 'error', text: errorText(e) });
     } finally {
       setBusy(false);
     }
@@ -111,6 +114,22 @@ function App() {
         <HelperMessage>Your organisation's wellbeing or peer-support page. Must start with https://</HelperMessage>
       </Stack>
 
+      <Stack space="space.100">
+        <Label labelFor="lasaPairs">Your own look-alike / sound-alike medicines (optional)</Label>
+        <TextArea
+          id="lasaPairs"
+          value={form.lasaPairs || ''}
+          onChange={set('lasaPairs')}
+          isDisabled={!isAdmin}
+          resize="vertical"
+          placeholder={'ceFAZolin / cefTRIAXone\nOXcarbazepine / carBAMazepine'}
+        />
+        <HelperMessage>
+          One pair per line, separated by "/". Add pairs from your own formulary; Slice already knows 15 common ones.
+          Capitals are shown as tall-man lettering. Applies straight away, no re-indexing needed.
+        </HelperMessage>
+      </Stack>
+
       {msg && (
         <SectionMessage appearance={msg.type}>
           <Text>{msg.text}</Text>
@@ -132,7 +151,7 @@ function App() {
             <Text>
               {demo.error
                 ? demo.error
-                : `Reports created: ${demo.reports.created} (already there: ${demo.reports.skipped}). ` +
+                : `Reports created: ${demo.reports.created} (already there: ${demo.reports.skipped}${demo.reports.refreshed ? `, ${demo.reports.refreshed} moved to recent dates` : ''}). ` +
                   (demo.protocols.error
                     ? `Protocol pages skipped: ${demo.protocols.error}`
                     : `Protocol pages created: ${demo.protocols.created} in space ${demo.protocols.space}. `) +
@@ -148,7 +167,7 @@ function App() {
               try {
                 setDemo(await invoke('loadDemo'));
               } catch (e) {
-                setDemo({ error: e.message });
+                setDemo({ error: errorText(e) });
               } finally {
                 setBusy(false);
               }

@@ -29,7 +29,7 @@ reads them side by side.
 | **Act** | After a human agrees, Slice creates a linked Jira action item (panel button or Rovo) | `createAction`, `create-safety-action` |
 | **Close the loop** | Each signal tracks its action items, their live status, and recurrence since the first action vs an equal window before | `src/engine/impact.js` |
 | **Brief** | A Confluence page per signal: layers, defences, fixes, stale protocols, linked timeline, decision checklist | `src/engine/brief.js`, `publishPage` |
-| **Watch look-alikes** | A single report naming a known look-alike / sound-alike pair, or a mix-up of a high-alert strength or frequency, is flagged at once with tall-man lettering and advice | `src/engine/lasa.js` |
+| **Watch look-alikes** | A single report naming a known look-alike / sound-alike pair, or a mix-up of a high-alert strength or frequency, is flagged at once with tall-man lettering and advice. Admins add their own pairs in Settings; these are applied when reports are read, so they work at once without re-indexing | `src/engine/lasa.js` (`parseCustomPairs`), `withCustomLasa` |
 | **Share the learning** | A monthly Confluence digest per project: reports vs last month, patterns and "did it work?", fixes, layers, defences, hotspots, questions for the team. Published on demand, or on the 1st of each month by a `scheduledTrigger` when turned on; republishing updates the page in place | `src/engine/digest.js`, `publishDigest`, `onDailySchedule` |
 | **Oversee** | Project dashboard: signals, Swiss cheese profile, top causes, defences that held, weekly trend | `jira:projectPage`, `src/engine/dashboard.js` |
 | **Converse** *(Rovo sites)* | The Slice agent answers questions and drafts an RCA using the same actions | `rovo:agent`, `rovo:skill`, `action` ×8 |
@@ -69,7 +69,7 @@ reads them side by side.
 |---|---|
 | `report:<ISSUE-KEY>` | `{ key, summary, text, eventDate, category, location, device, deviceModel, drug, shift, outcome, factors[], lasa[], defences[], tokens[], language, redactions }`, all redacted |
 | `alert:<signalId>` | `{ keys[], count, at }`: reports already alerted for this signal (one comment per report) |
-| `settings` | `{ projectKeys: ["SAFE"], commentOnSignal: true, minSignalCount: 3, windowDays: 90, thankReporters: true, autoDigest: false, supportNote: true, supportUrl: "" }` |
+| `settings` | `{ projectKeys: ["SAFE"], commentOnSignal: true, minSignalCount: 3, windowDays: 90, thankReporters: true, autoDigest: false, lasaPairs: "", supportNote: true, supportUrl: "" }` |
 | `action:<ISSUE-KEY>` | `{ key, from, text, strength, createdAt }`: action items Slice created (excluded from indexing via the `slice-action` label) |
 | `thanked:<ACTION-KEY>` | `{ targets[], at }`: reports already thanked for a completed action |
 | `feedback:<ISSUE-KEY>` | `{ notRelated[] }`: matches a user marked "not related", hidden for that report |

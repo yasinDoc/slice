@@ -17,6 +17,8 @@ import {
   reportMonths,
   actionImpact,
   describeImpact,
+  withCustomLasa,
+  parseCustomPairs,
 } from './engine/index.js';
 import { getIssue, searchIssues, searchProtocols, visibleKeys, siteUrl } from './atlassian.js';
 import { publishPage } from './demo.js';
@@ -30,6 +32,15 @@ export function recordFromIssue(issue) {
     created: issue.fields?.created,
     projectKey: issue.fields?.project?.key,
   });
+}
+
+/** The hospital's own look-alike pairs from Settings (validated on save). */
+export function customPairs(settings) {
+  try {
+    return parseCustomPairs(settings?.lasaPairs);
+  } catch {
+    return [];
+  }
 }
 
 export async function isSafetyProject(projectKey) {
@@ -170,7 +181,7 @@ export async function panelData(key) {
     record: {
       ...brief(record),
       factors: record.factors,
-      lasa: record.lasa || [],
+      lasa: withCustomLasa(record, customPairs(settings)).lasa || [],
       defences: record.defences.map((id) => DEFENCES.find((d) => d.id === id)?.label || id),
       redactions: record.redactions,
     },
@@ -204,6 +215,8 @@ async function projectSnapshot(projectKey, { asApp = false } = {}) {
     const allowed = await visibleKeys(all.map((r) => r.key));
     records = all.filter((r) => allowed.has(r.key));
   }
+  const pairs = customPairs(settings);
+  records = records.map((r) => withCustomLasa(r, pairs));
   const asOf = new Date().toISOString().slice(0, 10);
   const summary = summarize(records, { asOf, windowDays: settings.windowDays, minSignalCount: settings.minSignalCount });
   // Close the loop: action items created from reports in each signal, their status,

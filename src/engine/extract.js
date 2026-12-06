@@ -3,7 +3,7 @@ import { CATEGORIES, LOCATIONS, DEVICES, DRUGS, FACTORS, DEFENCES } from './lexi
 import { redact } from './redact.js';
 import { topTokens } from './text.js';
 import { translateBangla, normaliseDigits, hasBangla } from './bangla.js';
-import { lasaFlags } from './lasa.js';
+import { lasaFlags, pairFlags } from './lasa.js';
 
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
 // Whole-word match that also accepts a simple plural ("wristband" matches "wristbands").
@@ -164,6 +164,18 @@ export function affirmed(re, text, cues = NEGATION) {
 
 export const detectFactors = (text) => FACTORS.filter((f) => affirmed(f.re, text)).map((f) => f.id);
 export const detectDefences = (text) => DEFENCES.filter((d) => affirmed(d.re, text)).map((d) => d.id);
+
+/**
+ * A record's look-alike flags plus any from the hospital's own pairs. Applied when records
+ * are read, so a pair added in Settings works at once, with no re-indexing.
+ */
+export function withCustomLasa(record, customPairs) {
+  if (!customPairs?.length) return record;
+  const text = expandShorthand(translateBangla(`${record.summary || ''}\n${record.text || ''}`));
+  const stored = record.lasa || [];
+  const extra = pairFlags(text, customPairs).filter((f) => !stored.some((s) => s.id === f.id));
+  return extra.length ? { ...record, lasa: [...stored, ...extra] } : record;
+}
 
 /**
  * Build a stored record from raw issue text. Redaction happens first; nothing

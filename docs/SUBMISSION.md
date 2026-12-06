@@ -57,6 +57,7 @@ Slice turns Jira (or Jira Service Management) into a patient-safety learning sys
 10. **Watches look-alike medicines.** One report naming a known look-alike / sound-alike pair
    (hydrALAZINE / hydrOXYzine) or a strength mix-up (concentrated potassium, weekly methotrexate given
    daily) is flagged at once with tall-man lettering and storage advice, before a pattern builds up.
+   Each hospital can add pairs from its own formulary in Settings, and they apply straight away.
 11. **Closes the loop on fixes.** Every signal tracks the action items created from it, their live Jira
    status, and whether the pattern recurred less after the first action ("did it work?").
 12. **Briefs the safety committee.** One click publishes a Confluence "safety signal brief" with the
@@ -88,7 +89,7 @@ Slice turns Jira (or Jira Service Management) into a patient-safety learning sys
   data are restricted to admins.
 - **Measured accuracy.** On a held-out set of 30 differently worded reports: category 97%,
   location 100%, outcome 100%, factors and defences 100%, and zero negation errors. CI enforces it.
-- **Tests.** There are 58 tests: engine unit tests, Forge integration tests against mocked Jira,
+- **Tests.** There are 59 tests: engine unit tests, Forge integration tests against mocked Jira,
   Confluence and storage, and tests for the demo loader.
 
 ### Challenges
@@ -173,7 +174,7 @@ All data is synthetic. The devices (VitaFlow 300, LabelJet 2) are fictional.
 | 2:35 | Recommended fixes → Create action; dashboard → Publish brief → Confluence page | "Fixes ranked by strength. Hard limits beat more training. One click creates a linked task, and another publishes a brief for the safety committee in Confluence." |
 | 3:00 | Create a new report → 🧀 comment appears | "A nurse files a new near-miss. Slice recognises the pattern and says so, without blaming anyone." |
 | 3:30 | Dashboard: the pump card's Actions + "Did it work?" | "And Slice closes the loop: every action, its status, and whether the pattern recurs less once it's done." |
-| 3:50 | Architecture slide | "Forge and UI Kit across Jira and Confluence, plus a Rovo agent with eight actions for sites with Rovo. Runs on Atlassian, no patient identifiers stored, 58 tests, accuracy measured on held-out reports." |
+| 3:50 | Architecture slide | "Forge and UI Kit across Jira and Confluence, plus a Rovo agent with eight actions for sites with Rovo. Runs on Atlassian, no patient identifiers stored, 59 tests, accuracy measured on held-out reports." |
 | 4:15 | Title card | "Slice. Connect the near-misses before the holes line up." |
 
 ---

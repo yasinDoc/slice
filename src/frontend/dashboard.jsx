@@ -25,6 +25,7 @@ import ForgeReconciler, {
   xcss,
   useProductContext,
 } from '@forge/react';
+import { errorText } from './errors.js';
 import { invoke } from '@forge/bridge';
 
 const card = xcss({
@@ -69,7 +70,7 @@ function SignalCard({ s, projectKey }) {
       const res = await invoke('publishBrief', { projectKey, signalId: s.id });
       setState({ busy: false, url: res.url, created: res.created });
     } catch (e) {
-      setState({ busy: false, error: e.message || String(e) });
+      setState({ busy: false, error: errorText(e) });
     }
   };
   return (
@@ -153,7 +154,7 @@ function App() {
     try {
       setData(await invoke('getDashboard', { projectKey }));
     } catch (e) {
-      setError(e.message || String(e));
+      setError(errorText(e));
     }
   }, [projectKey]);
 
@@ -169,7 +170,7 @@ function App() {
       const res = await invoke(name);
       if (name === 'loadDemo') {
         setNotice(
-          `Demo data ready: ${res.reports.created} reports created (${res.reports.skipped} already there). ` +
+          `Demo data ready: ${res.reports.created} reports created (${res.reports.skipped} already there${res.reports.refreshed ? `, ${res.reports.refreshed} moved to recent dates` : ''}). ` +
             (res.protocols.error
               ? `Protocol pages skipped: ${res.protocols.error}`
               : `${res.protocols.created} protocol pages in Confluence space ${res.protocols.space}.`)
@@ -177,7 +178,7 @@ function App() {
       }
       await load();
     } catch (e) {
-      setError(e.message || String(e));
+      setError(errorText(e));
     } finally {
       setBusy(false);
     }
@@ -190,7 +191,7 @@ function App() {
       setDigestUrl(res.url);
       setNotice(`${res.updated ? 'Updated' : 'Published'} "${res.title}" (${res.stats.reports} reports, ${res.stats.signals} patterns).`);
     } catch (e) {
-      setError(e.message || String(e));
+      setError(errorText(e));
     } finally {
       setBusy(false);
     }
@@ -256,6 +257,7 @@ function App() {
                     <Stack key={g.id} space="space.025">
                       <Inline space="space.075" alignBlock="center" shouldWrap>
                         <Strong>{g.label}</Strong>
+                        {g.custom && <Lozenge>your list</Lozenge>}
                         {g.keys.map((k) => (
                           <Link key={k} href={`/browse/${k}`}>
                             {k}

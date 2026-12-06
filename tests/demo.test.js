@@ -44,6 +44,11 @@ const product = {
       if (out) out.links = [...(out.links || []), inwardIssue.key];
       return json({}, 201);
     }
+    if (/^\/rest\/api\/3\/issue\/SAFE-\d+$/.test(p) && init.method === 'PUT') {
+      const i = issues.find((x) => x.key === p.match(/SAFE-\d+/)[0]);
+      Object.assign(i.fields, JSON.parse(init.body).fields);
+      return json(null, 204);
+    }
     if (/^\/rest\/api\/3\/issue\/SAFE-\d+\?/.test(p)) {
       const k = p.match(/SAFE-\d+/)[0];
       const i = issues.find((x) => x.key === k);
@@ -150,10 +155,22 @@ test('loads reports, protocol space and pages, then indexes them', async () => {
   assert.equal(res.indexed, seed.reports.length);
   assert.deepEqual(labels, seed.protocols.map(() => 'protocol'));
   assert.ok(store.has('report:SAFE-1'));
+  // Demo dates move forward, so the newest report is 3 days old whenever the demo is loaded.
+  const newest = [...store.values()].filter((r) => r?.eventDate).map((r) => r.eventDate).sort().pop();
+  assert.equal(newest, new Date(Date.now() - 3 * 86400000).toISOString().slice(0, 10));
 });
 
-test('running it again creates nothing new', async () => {
+test('running it again creates nothing new, and refreshes dates that went stale', async () => {
+  const { shiftDates, demoOffsetDays } = await import('../src/demo.js');
+  assert.equal(shiftDates('Date of event: 2026-11-19. Seen 2026-02-28.', 2), 'Date of event: 2026-11-21. Seen 2026-03-02.');
+  assert.equal(demoOffsetDays(new Date('2026-11-01T12:00:00Z')), 0, 'never moves dates backwards');
+  assert.equal(demoOffsetDays(new Date('2026-11-25T12:00:00Z')), 3);
+  // Make one report look like it was loaded long ago.
+  const old = issues[0];
+  old.fields.description = JSON.parse(JSON.stringify(old.fields.description).replace(/Date of event: \d{4}-\d{2}-\d{2}/, 'Date of event: 2026-01-01'));
   const res = await loadDemo();
+  assert.equal(res.reports.refreshed, 1);
+  assert.equal((await loadDemo()).reports.refreshed, 0);
   assert.equal(res.reports.created, 0);
   assert.equal(res.reports.skipped, seed.reports.length);
   assert.equal(res.protocols.created, 0);
@@ -290,6 +307,26 @@ test('harm reports show a staff support note; near-misses do not', async () => {
   await call('saveSettings', { supportNote: false });
   assert.equal((await call('getPanel', { issueKey: harmKey })).support, null);
   await call('saveSettings', { supportNote: true, supportUrl: '' });
+});
+
+test("a hospital's own look-alike pairs apply at once on the panel and dashboard", async () => {
+  const call = (functionKey, payload) => app.panelResolver({ call: { functionKey, payload }, context: {} }).then((r) => r?.body ?? r);
+  const label = 'potassium chloride ↔ sodium chloride';
+  assert.ok(!(await call('getDashboard', { projectKey: 'SAFE' })).summary?.lasa?.some?.((g) => g.label === label));
+  await assert.rejects(call('saveSettings', { lasaPairs: 'ceFAZolin / cefTRIAXone\nheparin' }), /line 2/);
+  await call('saveSettings', { lasaPairs: 'POTASSIUM chloride / SODIUM chloride\nhydralazine / hydroxyzine' });
+  // SAFE-9: "Look-alike potassium chloride ampoules" names one of the pair in a mix-up.
+  const panel = await call('getPanel', { issueKey: 'SAFE-9' });
+  const flag = panel.record.lasa.find((f) => f.label === label);
+  assert.ok(flag, JSON.stringify(panel.record.lasa));
+  assert.equal(flag.custom, true);
+  assert.match(flag.advice, /POTASSIUM chloride \/ SODIUM chloride/);
+  const dash = await call('getDashboard', { projectKey: 'SAFE' });
+  const lasa = dash.lasa || dash.summary?.lasa;
+  assert.ok(lasa.find((g) => g.label === label).keys.includes('SAFE-9'));
+  assert.equal(lasa.filter((g) => g.label === 'hydralazine ↔ hydroxyzine').length <= 1, true, 'built-in pairs are not doubled');
+  await call('saveSettings', { lasaPairs: '' });
+  assert.ok(!(await call('getPanel', { issueKey: 'SAFE-9' })).record.lasa.some((f) => f.label === label));
 });
 
 test('learning digest: publish, then update in place; Rovo action; monthly schedule', async () => {

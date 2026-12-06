@@ -29,21 +29,60 @@ async function issueTypeFor(projectKey) {
   return pick.id;
 }
 
-/** Summaries of demo reports already in the project, so reruns don't duplicate. */
-async function existingDemoSummaries(projectKey) {
+/** Demo reports already in the project (summary -> issue), so reruns don't duplicate. */
+async function existingDemoIssues(projectKey) {
   const res = await asUser().requestJira(route`/rest/api/3/search/jql`, {
     method: 'POST',
     headers: JSON_HEADERS,
-    body: JSON.stringify({ jql: `project = ${projectKey} AND labels = ${DEMO_LABEL}`, fields: ['summary'], maxResults: 100 }),
+    body: JSON.stringify({ jql: `project = ${projectKey} AND labels = ${DEMO_LABEL}`, fields: ['summary', 'description'], maxResults: 100 }),
   });
   const data = await ok(res, 'search demo reports');
-  return new Set((data.issues || []).map((i) => i.fields.summary.trim()));
+  return new Map((data.issues || []).map((i) => [i.fields.summary.trim(), i]));
 }
 
+const DAY = 86400000;
+const ISO_DATE = /\b(\d{4}-\d{2}-\d{2})\b/g;
+
+/**
+ * Days to move the demo forward so its newest report is 3 days before today. Signals
+ * look back a fixed window (90 days by default), so fixed dates would age out and a
+ * demo loaded months later would show no signals. Never moves dates backwards.
+ */
+export function demoOffsetDays(today = new Date()) {
+  const newest = demo.reports.map((r) => r.date).sort().pop();
+  const target = Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate()) - 3 * DAY;
+  return Math.max(0, Math.round((target - Date.parse(`${newest}T00:00:00Z`)) / DAY));
+}
+
+export const shiftDates = (text, days) =>
+  days ? String(text).replace(ISO_DATE, (d) => new Date(Date.parse(`${d}T00:00:00Z`) + days * DAY).toISOString().slice(0, 10)) : String(text);
+
+/** The description a demo report gets, with its dates moved forward. */
+export const demoDescription = (r, days) => adf(shiftDates(`Date of event: ${r.date}\n${r.description}`, days));
+
 export async function loadDemoReports(projectKey) {
-  const have = await existingDemoSummaries(projectKey);
+  const days = demoOffsetDays();
+  const have = await existingDemoIssues(projectKey);
+  // Refresh the dates of demo reports that are already there, so an old demo stays current.
+  let refreshed = 0;
+  for (const r of demo.reports) {
+    const issue = have.get(r.summary.trim());
+    if (!issue) continue;
+    const want = shiftDates(r.date, days);
+    const current = JSON.stringify(issue.fields.description || '').match(/Date of event: (\d{4}-\d{2}-\d{2})/)?.[1];
+    if (current === want) continue;
+    await ok(
+      await asUser().requestJira(route`/rest/api/3/issue/${issue.key}`, {
+        method: 'PUT',
+        headers: JSON_HEADERS,
+        body: JSON.stringify({ fields: { description: demoDescription(r, days) } }),
+      }),
+      `refresh dates on ${issue.key}`
+    );
+    refreshed++;
+  }
   const todo = demo.reports.filter((r) => !have.has(r.summary.trim()));
-  if (!todo.length) return { created: 0, skipped: demo.reports.length };
+  if (!todo.length) return { created: 0, skipped: demo.reports.length, refreshed };
   const issuetype = { id: await issueTypeFor(projectKey) };
   let created = 0;
   // Bulk create in batches (the API accepts up to 50 per call).
@@ -58,7 +97,7 @@ export async function loadDemoReports(projectKey) {
             project: { key: projectKey },
             issuetype,
             summary: r.summary,
-            description: adf(`Date of event: ${r.date}\n${r.description}`),
+            description: demoDescription(r, days),
             labels: ['near-miss', DEMO_LABEL],
           },
         })),
@@ -68,7 +107,7 @@ export async function loadDemoReports(projectKey) {
     created += (data.issues || []).length;
     if (data.errors?.length) console.warn('some demo reports failed', JSON.stringify(data.errors).slice(0, 300));
   }
-  return { created, skipped: demo.reports.length - todo.length };
+  return { created, skipped: demo.reports.length - todo.length, refreshed };
 }
 
 // Confluence v2 API for spaces and pages (the v1 space endpoints are retired).

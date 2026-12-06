@@ -14,6 +14,7 @@ import ForgeReconciler, {
   Badge,
   useProductContext,
 } from '@forge/react';
+import { errorText } from './errors.js';
 import { invoke } from '@forge/bridge';
 
 const CATEGORY = {
@@ -80,7 +81,7 @@ function App() {
           setData(res);
         }
       } catch (e) {
-        setError(e.message || String(e));
+        setError(errorText(e));
       } finally {
         setBusy(false);
       }
@@ -228,7 +229,7 @@ function App() {
                       const res = await invoke('createAction', { issueKey, text: r.text, strength: r.strength, addresses: r.addresses });
                       setCreated((c) => ({ ...c, [r.text]: res.created }));
                     } catch (e) {
-                      setError(e.message || String(e));
+                      setError(errorText(e));
                     } finally {
                       setBusy(false);
                     }

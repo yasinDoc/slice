@@ -61,7 +61,7 @@ report, works out which layers had holes, and tells you when the same holes keep
 | ✅ **Turns them into work** | One click creates a linked Jira action item, after a human agrees |
 | 🙏 **Thanks the reporters** | When a fix from a pattern is done, every report in that pattern gets a note: *"Your report made a difference"*. Never names anyone |
 | 💛 **Looks after staff** | Reports where harm reached the patient show a gentle staff-support note, with an optional link to your wellbeing service |
-| 💊 **Watches look-alike medicines** | A single report naming a known look-alike / sound-alike pair (hydrALAZINE / hydrOXYzine) or a strength mix-up (concentrated potassium, weekly methotrexate given daily) is flagged at once, with tall-man lettering and storage advice, before a pattern of three builds up |
+| 💊 **Watches look-alike medicines** | A single report naming a known look-alike / sound-alike pair (hydrALAZINE / hydrOXYzine) or a strength mix-up (concentrated potassium, weekly methotrexate given daily) is flagged at once, with tall-man lettering and storage advice, before a pattern of three builds up. Hospitals add pairs from their own formulary in Settings |
 | 🇧🇩 **Understands Bangla** | Reports written in Bangla (বাংলা) are understood, redacted and matched into the same signals as English ones |
 | 🔁 **Closes the loop** | Each signal tracks its action items, their live status, and **did it work?**: recurrence since the first action vs the same period before |
 | 📝 **Briefs the committee** | One click publishes a Confluence **safety signal brief**: layers, defences that held, ranked fixes, stale protocols, a timeline linked to Jira, and a decision checklist |
@@ -77,7 +77,7 @@ report, works out which layers had holes, and tells you when the same holes keep
 | **Slice safety signals** in the project sidebar | The dashboard: tiles, signal cards with actions, *did it work?* and **Publish brief to Confluence**, the look-alike medicine watch, the monthly digest, charts, latest reports |
 | **Comments** on new reports | 🧀 signal alert with related reports and the layers that keep failing |
 | **Confluence** | Signal briefs, monthly learning digests and the *Clinical Protocols* space |
-| **Settings** (Administration → Connected apps → Slice → ⋯ → Configure) | Safety projects, signal threshold, look-back window, comments, reporter thank-yous, automatic monthly digest, staff support note and link, **Load demo data** |
+| **Settings** (Administration → Connected apps → Slice → ⋯ → Configure) | Safety projects, signal threshold, look-back window, comments, reporter thank-yous, automatic monthly digest, your own look-alike medicine pairs, staff support note and link, **Load demo data** |
 
 ## Screenshots
 
@@ -108,6 +108,8 @@ report, works out which layers had holes, and tells you when the same holes keep
 3. Open **Slice safety signals** in the project sidebar and click **Load demo data** (Jira admins).
    It creates 34 synthetic near-miss reports and a *Clinical Protocols* Confluence space, then
    indexes everything. Clicking twice never duplicates anything. No API token or terminal needed.
+   Demo dates are moved so the newest report is 3 days old, and clicking again later refreshes them,
+   so the signals never age out of the 90-day window.
 4. The dashboard shows **4 signals**: pump errors on Ward 6, look-alike potassium in ICU, specimen
    labelling in the emergency department, and falls on Ward 3.
 5. Open **SAFE-5**. On a fresh install, click the cheese-slices icon above the description once to add the panel.
@@ -175,7 +177,7 @@ Requirements: **Node 22.3+** and, to deploy, the [Forge CLI](https://developer.a
 
 ```bash
 npm install
-npm test         # 58 tests: engine, held-out accuracy, Forge integration (mocked Jira, Confluence, KVS), demo loader
+npm test         # 59 tests: engine, held-out accuracy, Forge integration (mocked Jira, Confluence, KVS), demo loader
 npm run demo     # run the engine on the demo data offline: signals plus a sample RCA
 ```
 
