@@ -51,6 +51,20 @@ test('redaction: year-first and "born" dates of birth, "Pt" names, street addres
   ]) {
     assert.ok(!redact(input).text.includes(leak), `${input} -> ${redact(input).text}`);
   }
+  // Bangla labelled identifiers (record text is digit-normalised first, as in buildRecord).
+  const bn = (t) => buildRecord({ key: 'BN-1', summary: '', description: t }).text;
+  for (const [input, leak] of [
+    ['রোগীর নাম: করিম মিয়া', 'করিম'],
+    ['জন্ম তারিখ ১২/০৩/১৯৮৫', '1985'],
+    ['জন্মতারিখ: ১৯৮৫-০৩-১২', '1985'],
+    ['এমআরএন ৪৪৭১২২৯০', '44712290'],
+    ['হাসপাতাল নম্বর ১২৩৪৫৬৭', '1234567'],
+    ['ঠিকানা: ১২ গ্রিন রোড, ধানমন্ডি', 'গ্রিন'],
+  ]) {
+    assert.ok(!bn(input).includes(leak), `${input} -> ${bn(input)}`);
+  }
+  // Ordinary Bangla sentences are kept whole: "the patient fell, no injury".
+  assert.equal(bn('রোগী পড়ে গিয়েছিলেন, কোনো আঘাত নেই।'), 'রোগী পড়ে গিয়েছিলেন, কোনো আঘাত নেই।');
   // Event dates drive the signals, so they are never redacted.
   assert.equal(redact('Date of event: 2026-11-03. Given on 2026-11-04.').text, 'Date of event: 2026-11-03. Given on 2026-11-04.');
 });

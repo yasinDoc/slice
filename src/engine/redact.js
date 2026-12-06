@@ -32,6 +32,15 @@ const RULES = [
   },
   // Bangla honorific + name: "জনাব রহিম", "মিসেস ফাতেমা বেগম"
   { tag: '[NAME]', re: /(?:জনাব|জনাবা|মিসেস|মিস্টার|মিঃ|মোসাম্মৎ|মোঃ)\s+[ঀ-৿]+(?:\s+[ঀ-৿]+)?/g },
+  // Bangla labelled identifiers (digits are normalised to ASCII before redaction).
+  // "রোগীর নাম: করিম মিয়া" / "নাম: ..." (patient's name / name)
+  { tag: '[NAME]', re: /(?<lead>(?:রোগীর\s+)?নাম\s*[:ঃ]\s*)[ঀ-৿]+(?:\s+[ঀ-৿]+){0,2}/g, keepGroup: 'lead' },
+  // "জন্ম তারিখ ১২/০৩/১৯৮৫", "জন্মতারিখ: ১৯৮৫-০৩-১২" (date of birth)
+  { tag: '[DOB]', re: /জন্ম\s*তারিখ\s*[:ঃ]?\s*(?:\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}|\d{4}[/.-]\d{1,2}[/.-]\d{1,2})/g },
+  // "এমআরএন ...", "হাসপাতাল নম্বর ...", "রেজিস্ট্রেশন নম্বর ..." (MRN, hospital / registration number)
+  { tag: '[ID]', re: /(?:এমআরএন|হাসপাতাল\s*(?:নম্বর|নং)|রেজিস্ট্রেশন\s*(?:নম্বর|নং)|রোগীর\s*আইডি)\s*[:ঃ]?\s*[A-Z0-9][A-Z0-9 -]{2,14}\d/g },
+  // "ঠিকানা: ..." (address), up to the end of the sentence
+  { tag: '[ADDRESS]', re: /(?<lead>ঠিকানা\s*[:ঃ]\s*)[^।.\n]{3,80}/g, keepGroup: 'lead' },
   // Bangla bed numbers: "বেড ১২" (digits are normalised to ASCII before redaction)
   { tag: 'bed [N]', re: /বেড\s*(?:নং\.?\s*)?\d+/g },
   // Bed / room numbers can identify a patient on a given night

@@ -244,6 +244,8 @@ tests/                  engine, held-out accuracy (eval-set.js), Forge integrati
 - **Re-index all reports** refreshes the newest 1,000 reports per run. New and edited reports are
   always indexed as they happen; older reports keep their earlier analysis, and none are ever deleted
   because they fell outside a run.
+- In Bangla, names are redacted after a title (মিসেস, জনাব) or a label (রোগীর নাম:), not on their own:
+  without a list of names, a bare name cannot be told apart from ordinary words.
 - Redaction is pattern-based. It catches common identifiers but cannot guarantee every one, so local
   policy should still keep patient details out of near-miss reports.
 - The vocabulary covers English and Bangla. The held-out evaluation shows it generalises beyond the
