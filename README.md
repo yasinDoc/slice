@@ -51,7 +51,7 @@ report, works out which layers had holes, and tells you when the same holes keep
 
 | | |
 |---|---|
-| 🔒 **Redacts first** | Patient names, record numbers, dates of birth, phone numbers, emails and bed numbers are removed **before** anything is stored |
+| 🔒 **Redacts first** | Patient names, record numbers, dates of birth, phone numbers, emails, street addresses and bed numbers are removed **before** anything is stored |
 | 🏷️ **Understands each report** | Category, ward, device model, drug, shift, outcome (near-miss, no-harm, harm), contributing factors, and the defence that caught the error. Understands negation ("staff were **not** tired") and clinical shorthand ("pt") |
 | 🧀 **Slices it** | Maps contributing factors onto Reason's four layers: organisation, supervision, preconditions, unsafe acts |
 | 🔗 **Connects the dots** | Explainable similarity (*"same device model · same ward · night shift"*) and automatic **signals** for recurring patterns |
@@ -185,7 +185,7 @@ Requirements: **Node 22.3+** and, to deploy, the [Forge CLI](https://developer.a
 
 ```bash
 npm install
-npm test         # 68 tests: engine, held-out accuracy, Forge integration (mocked Jira, Confluence, KVS), demo loader
+npm test         # 69 tests: engine, held-out accuracy, Forge integration (mocked Jira, Confluence, KVS), demo loader
 npm run demo     # run the engine on the demo data offline: signals plus a sample RCA
 ```
 

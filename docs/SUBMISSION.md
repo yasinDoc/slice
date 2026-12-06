@@ -36,7 +36,7 @@ knowledge. Nothing connected it.
 ### What it does
 Slice turns Jira (or Jira Service Management) into a patient-safety learning system:
 
-1. **Redacts first.** Patient names, record numbers, dates of birth, phone numbers, emails and bed
+1. **Redacts first.** Patient names, record numbers, dates of birth, phone numbers, emails, street addresses and bed
    numbers are removed before anything is stored.
 2. **Understands each report:** category, ward, device model, drug, shift, outcome, contributing
    factors, and which defence caught the error.
@@ -89,7 +89,7 @@ Slice turns Jira (or Jira Service Management) into a patient-safety learning sys
   data are restricted to admins.
 - **Measured accuracy.** On a held-out set of 30 differently worded reports: category 97%,
   location 100%, outcome 100%, factors and defences 100%, and zero negation errors. CI enforces it.
-- **Tests.** There are 68 tests: engine unit tests, Forge integration tests against mocked Jira,
+- **Tests.** There are 69 tests: engine unit tests, Forge integration tests against mocked Jira,
   Confluence and storage, and tests for the demo loader.
 
 ### Challenges
@@ -189,7 +189,7 @@ item from SAFE-5 before recording, so step 3:40 has something to mark Done.
 | 3:20 | Pump card: Actions + "Did it work?" | "Slice closes the loop: every action, its status, and whether the pattern recurs less once it's done." |
 | 3:40 | Mark the action Done → 🙏 comment on a pump report | "When the fix is done, every nurse who reported it is told: your report made a difference. That's how reporting grows." |
 | 4:00 | Publish learning digest → Confluence page | "And once a month, the whole ward gets the learning: what was reported, what changed, what held." |
-| 4:20 | Architecture slide | "Forge and UI Kit across Jira and Confluence, plus a Rovo agent with eight actions for sites with Rovo. Runs on Atlassian, no patient identifiers stored, 68 tests, accuracy measured on held-out reports." |
+| 4:20 | Architecture slide | "Forge and UI Kit across Jira and Confluence, plus a Rovo agent with eight actions for sites with Rovo. Runs on Atlassian, no patient identifiers stored, 69 tests, accuracy measured on held-out reports." |
 | 4:40 | Title card | "Slice. Connect the near-misses before the holes line up." |
 
 Tips: record at 1920×1080 with the browser zoomed to 110%; trim the 1–3 minute wait for the 🧀

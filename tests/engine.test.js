@@ -40,6 +40,21 @@ test('redaction removes patient identifiers', () => {
   assert.match(text, /\[NAME\]/);
 });
 
+test('redaction: year-first and "born" dates of birth, "Pt" names, street addresses', () => {
+  // Found by probing common UK and Bangladeshi formats; each one used to be kept.
+  for (const [input, leak] of [
+    ['date of birth: 1985-03-12', '1985'],
+    ['born 12.03.1985', '1985'],
+    ['Pt John Smith received the dose', 'John Smith'],
+    ['lives at 12 Green Road, Dhanmondi', 'Green Road'],
+    ['221B Baker Street', 'Baker'],
+  ]) {
+    assert.ok(!redact(input).text.includes(leak), `${input} -> ${redact(input).text}`);
+  }
+  // Event dates drive the signals, so they are never redacted.
+  assert.equal(redact('Date of event: 2026-11-03. Given on 2026-11-04.').text, 'Date of event: 2026-11-03. Given on 2026-11-04.');
+});
+
 test('records never contain unredacted identifiers', () => {
   const r = byKey['SAFE-1'];
   assert.ok(!/Rahman|4471-2290|bed 12/.test(JSON.stringify(r)));

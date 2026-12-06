@@ -7,8 +7,17 @@ const RULES = [
     tag: '[ID]',
     re: /\b(?:MRN|NHS(?:\s*(?:no|number))?|hospital\s*(?:no|number)|patient\s*id|record\s*(?:no|number)|UHID)\b\.?[:#\s]*[A-Z0-9][A-Z0-9 -]{3,14}\d\b/gi,
   },
-  // Dates of birth
-  { tag: '[DOB]', re: /\b(?:DOB|D\.O\.B\.?|date of birth)[:\s]*\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}\b/gi },
+  // Dates of birth, day-first or year-first: "DOB 12/03/1985", "born 12.03.1985",
+  // "date of birth: 1985-03-12". Event dates ("Date of event: 2026-11-03") are kept.
+  {
+    tag: '[DOB]',
+    re: /\b(?:DOB|D\.O\.B\.?|date of birth|born(?: on)?)[:\s]*(?:\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}|\d{4}[/.-]\d{1,2}[/.-]\d{1,2})\b/gi,
+  },
+  // Street addresses: "12 Green Road", "4B High St", "221 Baker Street"
+  {
+    tag: '[ADDRESS]',
+    re: /\b\d{1,4}[A-Z]?,?\s+(?:[A-Z][a-z]+\s+){1,3}(?:Road|Rd|Street|St|Lane|Ln|Avenue|Ave|Close|Drive|Way|Crescent|Place|Square|Terrace|Sarani|Lane)\b\.?/g,
+  },
   // Emails
   { tag: '[EMAIL]', re: /[\w.+-]+@[\w-]+\.[\w.-]+/g },
   // Phone-like numbers (7+ digits with separators)
@@ -18,7 +27,7 @@ const RULES = [
   // "patient John Smith", "pt named Ayesha Khan"
   {
     tag: '[NAME]',
-    re: /\b(?<lead>(?:patient|pt)\s+(?:named\s+|called\s+)?)[A-Z][a-z'-]+\s+[A-Z][a-z'-]+/g,
+    re: /\b(?<lead>(?:[Pp]atient|[Pp]t\.?)\s+(?:named\s+|called\s+)?)[A-Z][a-z'-]+\s+[A-Z][a-z'-]+/g,
     keepGroup: 'lead',
   },
   // Bangla honorific + name: "জনাব রহিম", "মিসেস ফাতেমা বেগম"

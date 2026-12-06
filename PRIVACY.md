@@ -42,8 +42,8 @@ Atlassian cloud environment:
 | Digest markers | Which months' learning digests the scheduler has published, with the page link |
 
 **Redaction.** Before storing a report, Slice removes patient names written with titles or after the
-word "patient", medical record and hospital numbers, dates of birth, phone numbers, email addresses,
-and bed and room numbers. Redaction is pattern-based and cannot catch every possible identifier, so
+word "patient" or "pt", medical record and hospital numbers, dates of birth, phone numbers, email addresses,
+street addresses, and bed and room numbers. Redaction is pattern-based and cannot catch every possible identifier, so
 staff should still follow local policy and keep patient-identifiable information out of near-miss reports.
 
 Slice does **not** store Atlassian account IDs, names or email addresses.
