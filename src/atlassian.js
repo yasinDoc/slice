@@ -32,6 +32,9 @@ export async function searchIssues(jql, { asUser = false, max = 500, fields = IS
     issues.push(...(page.issues || []));
     nextPageToken = page.nextPageToken;
   } while (nextPageToken && issues.length < max);
+  // True when more issues matched than were fetched, so callers never treat a partial
+  // result as the whole project.
+  issues.truncated = Boolean(nextPageToken);
   return issues;
 }
 
@@ -42,7 +45,9 @@ export async function visibleKeys(keys) {
   // no longer exists (e.g. a deleted report still in Slice's index).
   const projects = [...new Set(keys.map((k) => String(k).split('-')[0]))].filter((p) => /^[A-Z][A-Z0-9_]*$/.test(p));
   if (!projects.length) return new Set();
-  const issues = await searchIssues(`project in (${projects.join(',')})`, { asUser: true, fields: ['summary'], max: 5000 });
+  // Newest first: on a very large project, the reports that matter (recent ones) are
+  // always checked. Anything beyond the cap is treated as not visible, never shown.
+  const issues = await searchIssues(`project in (${projects.join(',')}) ORDER BY created DESC`, { asUser: true, fields: ['summary'], max: 5000 });
   const wanted = new Set(keys);
   return new Set(issues.map((i) => i.key).filter((k) => wanted.has(k)));
 }

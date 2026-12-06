@@ -53,7 +53,11 @@ function fakeProduct(user) {
           list = list.filter((i) => keyList[1].split(',').includes(i.key));
         }
         if (user) list = list.filter((i) => !hidden.has(i.key));
-        return json({ issues: list });
+        // Page like real Jira: maxResults per page, an opaque token for the next one.
+        const { maxResults = 50, nextPageToken } = JSON.parse(init.body);
+        const from = Number(nextPageToken || 0);
+        const page = list.slice(from, from + maxResults);
+        return json({ issues: page, ...(from + maxResults < list.length ? { nextPageToken: String(from + maxResults) } : {}) });
       }
       if ((m = p.match(/^\/rest\/api\/3\/issue\/([A-Z]+-\d+)\/comment$/))) {
         comments.push({ key: m[1], body: JSON.parse(init.body).body });
@@ -264,4 +268,22 @@ test('issues outside safety projects are never indexed or matched', async () => 
   await call('reindexAll', {});
   assert.ok(!store.has('report:DEV-8'));
   issues.delete('DEV-7');
+});
+
+test('re-index on a project larger than the cap never deletes reports it did not fetch', async () => {
+  const { reindexAll } = await import('../src/analysis.js');
+  const before = [...store.keys()].filter((k) => k.startsWith('report:SAFE-')).length;
+  assert.ok(before > 10);
+  // Only 10 of the project's issues fit under the cap: the rest must be kept, not dropped.
+  await reindexAll({ max: 10 });
+  assert.equal([...store.keys()].filter((k) => k.startsWith('report:SAFE-')).length, before);
+  // A full re-index still drops a report whose issue was deleted.
+  const gone = 'SAFE-30';
+  const saved = issues.get(gone);
+  issues.delete(gone);
+  await reindexAll();
+  assert.ok(!store.has(`report:${gone}`));
+  issues.set(gone, saved);
+  await reindexAll();
+  assert.ok(store.has(`report:${gone}`));
 });

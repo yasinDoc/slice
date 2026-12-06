@@ -41,7 +41,10 @@ const product = {
     if (p === '/rest/api/3/issueLink') {
       const { inwardIssue, outwardIssue } = JSON.parse(init.body);
       const out = issues.find((x) => x.key === outwardIssue.key);
-      if (out) out.links = [...(out.links || []), inwardIssue.key];
+      if (out) {
+        out.links = [...(out.links || []), inwardIssue.key];
+        out.fields.issuelinks = [...(out.fields.issuelinks || []), { inwardIssue: { key: inwardIssue.key } }];
+      }
       return json({}, 201);
     }
     if (/^\/rest\/api\/3\/issue\/SAFE-\d+$/.test(p) && init.method === 'PUT') {
@@ -259,6 +262,13 @@ test('panel finds existing actions from Jira links even if Slice storage was res
   store.delete(`action:${made.created}`); // simulate a reinstall wiping Slice's records
   const after = await call('getPanel', { issueKey: 'SAFE-4' });
   assert.equal(after.existingActions[fix], made.created);
+  // The dashboard still lists it under the pump signal, so "did it work?" counts it.
+  const dash = await call('getDashboard', { projectKey: 'SAFE' });
+  const pump = dash.signals.find((s) => /VitaFlow 300/.test(s.title));
+  const found = pump.actions.find((a) => a.key === made.created);
+  assert.ok(found, JSON.stringify(pump.actions));
+  assert.equal(found.from, 'SAFE-4');
+  assert.ok(pump.impact, 'impact is computed from it');
 });
 
 test('when a fix is done, every report in the pattern is thanked once', async () => {

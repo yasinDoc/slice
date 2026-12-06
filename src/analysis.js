@@ -67,16 +67,23 @@ export async function indexIssue(keyOrIssue) {
   return record;
 }
 
+export const REINDEX_MAX = 1000;
+
 /** Backfill every issue in the safety projects and drop records for deleted issues. */
-export async function reindexAll() {
+export async function reindexAll({ max = REINDEX_MAX } = {}) {
   const { projectKeys } = await getSettings();
-  const issues = await searchIssues(`project in (${projectKeys.join(',')}) ORDER BY created ASC`, { max: 1000 });
+  // Newest first, so on a large project the recent reports (the ones signals use) are
+  // always re-indexed. Older ones stay as the trigger indexed them.
+  const issues = await searchIssues(`project in (${projectKeys.join(',')}) ORDER BY created DESC`, { max });
   const reports = issues.filter((i) => !isActionItem(i));
   for (const issue of reports) await saveRecord(recordFromIssue(issue));
   const live = new Set(reports.map((i) => i.key));
-  // Drop records for deleted issues, and any record from a project that is not
-  // (or is no longer) a safety project.
-  const stale = (await allRecords()).filter((r) => !projectKeys.includes(r.projectKey) || !live.has(r.key));
+  // Drop records from projects that are not (or no longer) safety projects. Records for
+  // deleted issues are dropped only when the search saw the whole project: a report
+  // beyond the cap is not deleted, just not re-indexed.
+  const stale = (await allRecords()).filter(
+    (r) => !projectKeys.includes(r.projectKey) || (!issues.truncated && !live.has(r.key))
+  );
   for (const r of stale) await deleteRecord(r.key);
   return reports.length;
 }
@@ -221,8 +228,17 @@ async function projectSnapshot(projectKey, { asApp = false } = {}) {
   const summary = summarize(records, { asOf, windowDays: settings.windowDays, minSignalCount: settings.minSignalCount });
   // Close the loop: action items created from reports in each signal, their status,
   // and whether the pattern recurred less after the first one.
-  const items = (await allActionItems()).filter((a) => String(a.from).startsWith(`${projectKey}-`));
-  const statuses = await actionStatuses(projectKey, items, { asApp });
+  const stored = (await allActionItems()).filter((a) => String(a.from).startsWith(`${projectKey}-`));
+  const statuses = await actionStatuses(projectKey, { asApp });
+  // Slice's own records first; then action items found only in Jira (created before a
+  // reinstall or a storage reset), rebuilt from their Jira link, so none drop off.
+  const known = new Set(stored.map((a) => a.key));
+  const items = [
+    ...stored,
+    ...[...statuses.entries()]
+      .filter(([key, s]) => !known.has(key) && s.from)
+      .map(([key, s]) => ({ key, from: s.from, text: s.text, strength: null, createdAt: s.createdAt })),
+  ];
   const actions = items
     .filter((a) => statuses.has(a.key))
     .map((a) => ({ ...a, status: statuses.get(a.key).name, done: statuses.get(a.key).done }));
@@ -290,16 +306,26 @@ export async function publishSignalBrief(projectKey, signalId) {
 }
 
 /** Current Jira status of Slice-created action items the user can see (key -> {name, done}). */
-async function actionStatuses(projectKey, items, { asApp = false } = {}) {
+/** Every Slice action item in the project, from Jira: status, source report, text. */
+async function actionStatuses(projectKey, { asApp = false } = {}) {
   const map = new Map();
-  if (!items.length) return map;
-  const issues = await searchIssues(`project in (${projectKey}) AND labels = slice-action`, {
+  const issues = await searchIssues(`project in (${projectKey}) AND labels = slice-action ORDER BY created DESC`, {
     asUser: !asApp,
-    fields: ['status'],
+    fields: ['status', 'summary', 'created', 'issuelinks'],
     max: 500,
   });
   for (const i of issues) {
-    map.set(i.key, { name: i.fields?.status?.name || 'Unknown', done: i.fields?.status?.statusCategory?.key === 'done' });
+    // The report this action came from: its linked issue in the same project.
+    const linked = (i.fields?.issuelinks || [])
+      .map((l) => (l.inwardIssue || l.outwardIssue)?.key)
+      .find((k) => k && k.startsWith(`${projectKey}-`));
+    map.set(i.key, {
+      name: i.fields?.status?.name || 'Unknown',
+      done: i.fields?.status?.statusCategory?.key === 'done',
+      from: linked || null,
+      text: i.fields?.summary || '',
+      createdAt: i.fields?.created || null,
+    });
   }
   return map;
 }

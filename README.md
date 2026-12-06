@@ -185,7 +185,7 @@ Requirements: **Node 22.3+** and, to deploy, the [Forge CLI](https://developer.a
 
 ```bash
 npm install
-npm test         # 62 tests: engine, held-out accuracy, Forge integration (mocked Jira, Confluence, KVS), demo loader
+npm test         # 63 tests: engine, held-out accuracy, Forge integration (mocked Jira, Confluence, KVS), demo loader
 npm run demo     # run the engine on the demo data offline: signals plus a sample RCA
 ```
 
@@ -240,6 +240,9 @@ tests/                  engine, held-out accuracy (eval-set.js), Forge integrati
 
 - **Rovo was not available on our test sites**, so the agent and `rovo:mcp` are covered by
   automated tests but were not demonstrated live. Everything else is verified on a live production install.
+- **Re-index all reports** refreshes the newest 1,000 reports per run. New and edited reports are
+  always indexed as they happen; older reports keep their earlier analysis, and none are ever deleted
+  because they fell outside a run.
 - Redaction is pattern-based. It catches common identifiers but cannot guarantee every one, so local
   policy should still keep patient details out of near-miss reports.
 - The vocabulary covers English and Bangla. The held-out evaluation shows it generalises beyond the
