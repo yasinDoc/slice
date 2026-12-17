@@ -15,6 +15,7 @@ import ForgeReconciler, {
   useProductContext,
 } from '@forge/react';
 import { errorText } from './errors.js';
+import { outcomeLabel, outcomeAppearance, place } from './labels.js';
 import { invoke } from '@forge/bridge';
 
 const CATEGORY = {
@@ -30,8 +31,6 @@ const CATEGORY = {
   other: 'Other',
 };
 
-const place = (loc) =>
-  !loc ? null : loc.startsWith('ward-') ? `Ward ${loc.slice(5).toUpperCase()}` : loc.toUpperCase();
 
 function Slices({ slices, title }) {
   return (
@@ -74,12 +73,7 @@ function App() {
       setBusy(true);
       setError(null);
       try {
-        const res = await invoke(name, { issueKey, ...extra });
-        if (res && res.indexed !== undefined) {
-          setData(await invoke('getPanel', { issueKey }));
-        } else {
-          setData(res);
-        }
+        setData(await invoke(name, { issueKey, ...extra }));
       } catch (e) {
         setError(errorText(e));
       } finally {
@@ -112,7 +106,9 @@ function App() {
     return (
       <SectionMessage appearance="information" title="Slice action item">
         <Text>
-          {data.from ? `This is a ${data.strength || ''} system fix raised from safety report ${data.from}. ` : 'This is a system fix raised by Slice. '}
+          {data.from
+            ? `This system fix${data.strength ? ` (${data.strength} action)` : ''} was raised from safety report ${data.from}. `
+            : 'This is a system fix raised by Slice. '}
           It is tracked on the Slice safety signals dashboard, which shows whether the pattern recurs less once it's done.
         </Text>
         {data.from && <Link href={`/browse/${data.from}`}>{`Open ${data.from}`}</Link>}
@@ -187,7 +183,7 @@ function App() {
         {record.device && <Lozenge>{record.device}</Lozenge>}
         {record.drug && <Lozenge>{record.drug}</Lozenge>}
         {record.shift && <Lozenge>{record.shift} shift</Lozenge>}
-        <Lozenge appearance={record.outcome === 'near-miss' ? 'success' : record.outcome === 'no-harm' ? 'moved' : 'removed'}>{record.outcome}</Lozenge>
+        <Lozenge appearance={outcomeAppearance(record.outcome)}>{outcomeLabel(record.outcome)}</Lozenge>
         {record.redactions > 0 && <Badge appearance="primary">{`${record.redactions} identifiers redacted`}</Badge>}
       </Inline>
 
@@ -276,16 +272,19 @@ function App() {
               {p.stale === false && <Lozenge appearance="success">current</Lozenge>}
             </Inline>
           ))}
-          {stale.length > 0 && <Text>A related protocol has not been reviewed in over 24 months.</Text>}
+          {stale.length > 0 && (
+            <Text>
+              {stale.length > 1
+                ? `${stale.length} related protocols have not been reviewed in over 24 months.`
+                : 'A related protocol has not been reviewed in over 24 months.'}
+            </Text>
+          )}
         </Stack>
       )}
 
-      <Inline space="space.100">
+      <Inline>
         <Button isDisabled={busy} onClick={() => call('refresh')}>
           Re-analyse
-        </Button>
-        <Button appearance="subtle" isDisabled={busy} onClick={() => call('reindexAll')}>
-          Index all past reports
         </Button>
       </Inline>
       {error && <Text color="color.text.danger">{error}</Text>}

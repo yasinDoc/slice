@@ -35,7 +35,11 @@ resolver.define('refresh', async (req) => {
   return panelData(key);
 });
 
-resolver.define('reindexAll', async () => ({ indexed: await reindexAll() }));
+// Re-reads up to 1,000 reports as the app, so only admins may start it.
+resolver.define('reindexAll', async () => {
+  if (!(await isJiraAdmin())) throw new Error('Only Jira administrators can re-index reports.');
+  return { indexed: await reindexAll() };
+});
 
 resolver.define('notRelated', async (req) => {
   const key = issueKey(req);

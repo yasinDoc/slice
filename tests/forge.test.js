@@ -264,6 +264,15 @@ test('dashboard resolver summarises the safety project', async () => {
   assert.equal((other?.body ?? other).configured, false);
 });
 
+test('only admins can re-index all reports', async () => {
+  const call = () => app.panelResolver({ call: { functionKey: 'reindexAll', payload: {} }, context: {} });
+  isAdmin = false;
+  await assert.rejects(call(), /administrators/);
+  isAdmin = true;
+  const res = await call();
+  assert.ok((res?.body ?? res).indexed >= 0);
+});
+
 test('only admins can save settings, and input is validated', async () => {
   const call = (payload) => app.panelResolver({ call: { functionKey: 'saveSettings', payload }, context: {} });
   isAdmin = false;

@@ -135,8 +135,8 @@ report, works out which layers had holes, and tells you when the same holes keep
 - **Useful without AI, better with it.** Every outcome above works with no LLM. On Rovo-enabled
   sites, the agent adds conversation. Its [prompt](prompts/slice-agent.md) and
   [skill](skills/safety-rca/SKILL.md) enforce blame-free, cite-every-claim answers and forbid clinical advice.
-- **Permission-aware.** Users only ever see reports they can already open in Jira. Settings and demo
-  data are admin-only.
+- **Permission-aware.** Users only ever see reports they can already open in Jira. Settings, demo
+  data and re-indexing are admin-only.
 
 Full details: [docs/DESIGN.md](docs/DESIGN.md) (data model, scoring, signal rules).
 
@@ -185,7 +185,7 @@ Requirements: **Node 22.3+** and, to deploy, the [Forge CLI](https://developer.a
 
 ```bash
 npm install
-npm test         # 69 tests: engine, held-out accuracy, Forge integration (mocked Jira, Confluence, KVS), demo loader
+npm test         # 70 tests: engine, held-out accuracy, Forge integration (mocked Jira, Confluence, KVS), demo loader
 npm run demo     # run the engine on the demo data offline: signals plus a sample RCA
 ```
 

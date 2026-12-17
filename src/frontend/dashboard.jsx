@@ -26,6 +26,7 @@ import ForgeReconciler, {
   useProductContext,
 } from '@forge/react';
 import { errorText } from './errors.js';
+import { outcomeLabel, outcomeAppearance, place } from './labels.js';
 import { invoke } from '@forge/bridge';
 
 const card = xcss({
@@ -45,8 +46,6 @@ const tile = xcss({
   minWidth: '160px',
 });
 
-const place = (loc) =>
-  !loc ? '–' : loc.startsWith('ward-') ? `Ward ${loc.slice(5).toUpperCase()}` : loc.toUpperCase();
 
 function Stat({ label, value, hint, appearance }) {
   return (
@@ -163,11 +162,12 @@ function App() {
   }, [projectKey, load]);
 
   const run = (name) => async () => {
-    setBusy(true);
+    setBusy(name);
     setError(null);
     setNotice(null);
     try {
       const res = await invoke(name);
+      if (name === 'reindexAll') setNotice(`Re-indexed ${res.indexed} reports.`);
       if (name === 'loadDemo') {
         setNotice(
           `Demo data ready: ${res.reports.created} reports created (${res.reports.skipped} already there${res.reports.refreshed ? `, ${res.reports.refreshed} moved to recent dates` : ''}). ` +
@@ -184,7 +184,7 @@ function App() {
     }
   };
   const publishDigest = async () => {
-    setBusy(true);
+    setBusy('publishDigest');
     setError(null);
     try {
       const res = await invoke('publishDigest', { projectKey, month: digestMonth });
@@ -376,10 +376,10 @@ function App() {
                   { key: 'date', content: r.date },
                   { key: 'summary', content: r.summary },
                   { key: 'category', content: r.category },
-                  { key: 'where', content: place(r.location) },
+                  { key: 'where', content: place(r.location) || '–' },
                   {
                     key: 'outcome',
-                    content: <Lozenge appearance={r.outcome === 'near-miss' ? 'success' : r.outcome === 'no-harm' ? 'moved' : 'removed'}>{r.outcome}</Lozenge>,
+                    content: <Lozenge appearance={outcomeAppearance(r.outcome)}>{outcomeLabel(r.outcome)}</Lozenge>,
                   },
                 ],
               }))}
@@ -405,8 +405,8 @@ function App() {
                 onChange={(o) => setDigestMonth(o?.value || null)}
               />
             </Box>
-            <Button onClick={publishDigest} isDisabled={busy}>
-              {busy ? 'Working…' : 'Publish learning digest'}
+            <Button onClick={publishDigest} isDisabled={Boolean(busy)}>
+              {busy === 'publishDigest' ? 'Publishing…' : 'Publish learning digest'}
             </Button>
             {digestUrl && (
               <Link href={digestUrl} openNewTab>
@@ -423,15 +423,17 @@ function App() {
         </SectionMessage>
       )}
       <Inline space="space.100" alignBlock="center" shouldWrap>
-        <Button onClick={load} isDisabled={busy}>
+        <Button onClick={load} isDisabled={Boolean(busy)}>
           Refresh
         </Button>
-        <Button appearance="subtle" onClick={reindex} isDisabled={busy}>
-          {busy ? 'Working…' : 'Re-index all reports'}
-        </Button>
         {data.isAdmin && (
-          <Button appearance="subtle" onClick={loadDemo} isDisabled={busy}>
-            Load demo data
+          <Button appearance="subtle" onClick={reindex} isDisabled={Boolean(busy)}>
+            {busy === 'reindexAll' ? 'Re-indexing…' : 'Re-index all reports'}
+          </Button>
+        )}
+        {data.isAdmin && (
+          <Button appearance="subtle" onClick={loadDemo} isDisabled={Boolean(busy)}>
+            {busy === 'loadDemo' ? 'Loading demo data…' : 'Load demo data'}
           </Button>
         )}
         {error && <Text color="color.text.danger">{error}</Text>}
