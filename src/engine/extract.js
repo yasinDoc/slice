@@ -136,9 +136,27 @@ export function detectOutcome(text) {
   return reached ? 'no-harm' : 'near-miss';
 }
 
+const MONTH_NAMES = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+
+/** True for a real calendar date that is not in the future (one day allowed for time zones). */
+function plausibleDate(iso) {
+  const t = Date.parse(`${iso}T00:00:00Z`);
+  return !Number.isNaN(t) && new Date(t).toISOString().slice(0, 10) === iso && t <= Date.now() + 86400000;
+}
+
+/**
+ * The date the event happened: "Date of event: 2026-11-03" or "Date of event: 3 November
+ * 2026". A mistyped or future date falls back to the day the report was created.
+ * Numeric dates such as 03/11/2026 are not read, as day and month could be swapped.
+ */
 export function detectEventDate(text, fallback) {
-  const m = text.match(/\b(?:date of (?:event|incident)|event date|occurred(?: on)?|incident date)[:\s]*(\d{4}-\d{2}-\d{2})\b/i);
-  if (m) return m[1];
+  const m = text.match(
+    /\b(?:date of (?:event|incident)|event date|occurred(?: on)?|incident date)[:\s]*(?:(\d{4}-\d{2}-\d{2})|(\d{1,2})(?:st|nd|rd|th)? (jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?,? (\d{4}))\b/i
+  );
+  if (m) {
+    const iso = m[1] || `${m[4]}-${String(MONTH_NAMES.indexOf(m[3].toLowerCase()) + 1).padStart(2, '0')}-${m[2].padStart(2, '0')}`;
+    if (plausibleDate(iso)) return iso;
+  }
   return fallback ? String(fallback).slice(0, 10) : new Date().toISOString().slice(0, 10);
 }
 

@@ -346,6 +346,27 @@ test("a hospital's own look-alike pairs apply at once on the panel and dashboard
   assert.ok(!(await call('getPanel', { issueKey: 'SAFE-9' })).record.lasa.some((f) => f.label === label));
 });
 
+test("last month's digest does not count later reports in its patterns", async () => {
+  const call = (functionKey, payload) => app.panelResolver({ call: { functionKey, payload }, context: {} }).then((r) => r?.body ?? r);
+  const now = new Date();
+  const thisMonth = now.toISOString().slice(0, 10);
+  const last = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 15)).toISOString().slice(0, 10);
+  const base = { ...store.get('report:SAFE-5'), projectKey: 'SAFE', location: 'ward-99', deviceModel: null, drug: null };
+  const dates = { 'SAFE-901': last, 'SAFE-902': thisMonth, 'SAFE-903': thisMonth };
+  for (const [key, eventDate] of Object.entries(dates)) {
+    store.set(`report:${key}`, { ...base, key, eventDate });
+    issues.push({ key, fields: { summary: key, project: { key: 'SAFE' } } });
+  }
+  const res = await call('publishDigest', { projectKey: 'SAFE', month: last.slice(0, 7) });
+  const page = pages.find((p) => p.title === res.title);
+  assert.ok(!page.body.value.includes('Ward 99</td>') && !/in Ward 99 in/.test(page.body.value), 'one report last month is not a pattern');
+  for (const key of Object.keys(dates)) {
+    store.delete(`report:${key}`);
+    issues.splice(issues.findIndex((i) => i.key === key), 1);
+  }
+  pages.splice(pages.indexOf(page), 1);
+});
+
 test('learning digest: publish, then update in place; Rovo action; monthly schedule', async () => {
   const call = (functionKey, payload) => app.panelResolver({ call: { functionKey, payload }, context: {} }).then((r) => r?.body ?? r);
   const dash = await call('getDashboard', { projectKey: 'SAFE' });

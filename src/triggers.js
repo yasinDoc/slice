@@ -1,6 +1,6 @@
 // Product event handlers: index new or edited safety reports and raise signals.
 import { indexIssue, isSafetyProject, safetyRecords, isActionItem, publishDigest } from './analysis.js';
-import { getSettings, getAlert, saveAlert, deleteRecord, getActionItem, getThanked, saveThanked, getDigestDone, saveDigestDone } from './store.js';
+import { getSettings, getAlert, saveAlert, deleteRecord, forgetIssue, getActionItem, getThanked, saveThanked, getDigestDone, saveDigestDone } from './store.js';
 import { signalsForRecord, thankYouMessage, isDone } from './engine/index.js';
 import { addComment, addLabel, getIssue } from './atlassian.js';
 
@@ -10,9 +10,13 @@ export async function onIssueEvent(event) {
   const issue = event?.issue;
   console.log(`slice trigger: ${event?.eventType} ${issue?.key}`);
   if (event?.eventType === 'avi:jira:deleted:issue') {
-    if (issue?.key) await deleteRecord(issue.key);
+    if (issue?.key) await forgetIssue(issue.key);
     return;
   }
+  // A moved issue gets a new key. Drop the record under the old one, or the same report
+  // would be counted twice.
+  const movedFrom = (event?.changelog?.items || []).find((i) => i.field === 'Key')?.fromString;
+  if (movedFrom && movedFrom !== issue?.key) await deleteRecord(movedFrom);
   const projectKey = issue?.fields?.project?.key || String(issue?.key || '').split('-')[0];
   if (!issue?.key || !(await isSafetyProject(projectKey))) {
     console.log(`slice trigger: skipped ${issue?.key} (project ${projectKey} not a safety project)`);

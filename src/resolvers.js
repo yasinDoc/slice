@@ -1,7 +1,7 @@
 // Resolver for the Jira issue panel (UI Kit).
 import ResolverPkg from '@forge/resolver';
 import { panelData, reindexAll, indexIssue, dashboardData, publishSignalBrief, publishDigest, isActionItem, NotWatchedError, isSafetyProject } from './analysis.js';
-import { markNotRelated, getSettings, saveSettings, validateSettings, getActionItem } from './store.js';
+import { markNotRelated, clearNotRelated, getSettings, saveSettings, validateSettings, getActionItem } from './store.js';
 import { getIssue, isJiraAdmin } from './atlassian.js';
 import { createSafetyAction } from './actions.js';
 import { loadDemoReports, loadDemoProtocols } from './demo.js';
@@ -44,7 +44,17 @@ resolver.define('reindexAll', async () => {
 resolver.define('notRelated', async (req) => {
   const key = issueKey(req);
   await getIssue(key, { asUser: true });
-  await markNotRelated(key, req.payload.otherKey);
+  const otherKey = String(req.payload?.otherKey || '');
+  if (!/^[A-Z][A-Z0-9_]*-\d+$/.test(otherKey)) throw new Error('Missing report key.');
+  await markNotRelated(key, otherKey);
+  return panelData(key);
+});
+
+// Undo: bring back every report hidden with "Not related".
+resolver.define('restoreRelated', async (req) => {
+  const key = issueKey(req);
+  await getIssue(key, { asUser: true });
+  await clearNotRelated(key);
   return panelData(key);
 });
 

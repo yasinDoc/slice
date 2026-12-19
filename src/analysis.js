@@ -141,12 +141,13 @@ export async function similarFor(key, { limit = 8, checkVisibility = true } = {}
     const visible = new Set((await filterVisible(matches.map((m) => m.record))).map((r) => r.key));
     matches = matches.filter((m) => visible.has(m.record.key));
   }
-  return { record, matches: matches.slice(0, limit), records };
+  return { record, matches: matches.slice(0, limit), records, hiddenCount: feedback.notRelated.length };
 }
 
 export async function signals({ location, category, days } = {}) {
   const settings = await getSettings();
-  const records = await safetyRecords();
+  // Only reports the user can see, so counts and titles never hint at hidden ones.
+  const records = await filterVisible(await safetyRecords());
   const today = new Date().toISOString().slice(0, 10);
   let list = detectSignals(records, {
     windowDays: days || settings.windowDays,
@@ -169,17 +170,24 @@ export async function protocolsFor(record) {
 
 /** Everything the issue panel needs in one call. */
 export async function panelData(key) {
-  const { record, matches, records } = await similarFor(key, { limit: 6 });
+  const { record, matches, records, hiddenCount } = await similarFor(key, { limit: 6 });
   const settings = await getSettings();
-  const sigs = signalsForRecord(record, records, {
+  const opts = {
     windowDays: settings.windowDays,
     minSignalCount: settings.minSignalCount,
     asOf: new Date().toISOString().slice(0, 10),
-  });
+  };
+  // Find the signals, then recount them with only the reports this user can see. Checking
+  // just the members keeps this to one small request, not a scan of the project.
+  const memberKeys = new Set(signalsForRecord(record, records, opts).flatMap((s) => s.keys));
+  const members = await filterVisible(records.filter((r) => memberKeys.has(r.key)));
+  const sigs = signalsForRecord(record, members, opts);
   const protocols = await protocolsFor(record);
   const clusterSlices = sliceProfile([record, ...matches.map((m) => m.record)]);
+  const recommendations = recommend(clusterSlices).slice(0, 4);
   return {
-    recommendations: recommend(clusterSlices).slice(0, 4),
+    recommendations,
+    hiddenCount, // reports someone marked "Not related" to this one
     // Looking after staff involved in harm ("second victim" support).
     support:
       settings.supportNote && (record.outcome === 'harm' || record.outcome === 'severe-harm')
@@ -187,7 +195,7 @@ export async function panelData(key) {
         : null,
     // Fixes that already have an action item from this report (text -> issue key),
     // so the panel shows "Created SAFE-70" instead of offering a duplicate.
-    existingActions: await existingActionsFor(key, recommend(clusterSlices).slice(0, 4)),
+    existingActions: await existingActionsFor(key, recommendations),
     record: {
       ...brief(record),
       factors: record.factors,
@@ -211,7 +219,6 @@ export async function rcaDraft(key) {
 
 export { brief };
 
-/** Project-level overview for the Slice dashboard page (permission-aware). */
 /**
  * Everything Slice knows about one safety project: visible records, the dashboard
  * summary, and each signal's action items, their live status and impact.
@@ -244,7 +251,7 @@ async function projectSnapshot(projectKey, { asApp = false } = {}) {
   ];
   const actions = items
     .filter((a) => statuses.has(a.key))
-    .map((a) => ({ ...a, status: statuses.get(a.key).name, done: statuses.get(a.key).done }));
+    .map((a) => ({ ...a, status: statuses.get(a.key).name, done: statuses.get(a.key).done, doneAt: statuses.get(a.key).doneAt }));
   const impacts = {};
   for (const s of summary.signals) {
     const mine = actions.filter((a) => s.keys.includes(a.from));
@@ -274,13 +281,15 @@ export async function dashboardData(projectKey) {
 export async function publishDigest(projectKey, month, { asApp = false } = {}) {
   const settings = await getSettings();
   if (!settings.projectKeys.includes(projectKey)) throw new NotWatchedError(projectKey);
-  const m = /^\d{4}-\d{2}$/.test(String(month || '')) ? month : new Date().toISOString().slice(0, 7);
+  const m = /^\d{4}-(0[1-9]|1[0-2])$/.test(String(month || '')) ? month : new Date().toISOString().slice(0, 7);
   const { records, actions, impacts } = await projectSnapshot(projectKey, { asApp });
-  const signals = detectSignals(records, {
-    // A past month is judged as of its last day, so reports from the 29th to the 31st count.
-    asOf: m === new Date().toISOString().slice(0, 7)
-      ? new Date().toISOString().slice(0, 10)
-      : new Date(Date.UTC(Number(m.slice(0, 4)), Number(m.slice(5, 7)), 0)).toISOString().slice(0, 10),
+  // A past month is judged as of its last day, using only reports up to that month, so
+  // last month's digest does not count this month's reports.
+  const isPast = m !== new Date().toISOString().slice(0, 7);
+  const signals = detectSignals(records.filter((r) => String(r.eventDate).slice(0, 7) <= m), {
+    asOf: isPast
+      ? new Date(Date.UTC(Number(m.slice(0, 4)), Number(m.slice(5, 7)), 0)).toISOString().slice(0, 10)
+      : new Date().toISOString().slice(0, 10),
     windowDays: settings.windowDays,
     minSignalCount: settings.minSignalCount,
   });
@@ -292,6 +301,7 @@ export async function publishDigest(projectKey, month, { asApp = false } = {}) {
 /** Publish a Confluence brief for one signal in a project. */
 export async function publishSignalBrief(projectKey, signalId) {
   const settings = await getSettings();
+  if (!settings.projectKeys.includes(projectKey)) throw new NotWatchedError(projectKey);
   const all = (await allRecords()).filter((r) => r.projectKey === projectKey);
   const allowed = await visibleKeys(all.map((r) => r.key));
   const records = all.filter((r) => allowed.has(r.key));
@@ -308,13 +318,12 @@ export async function publishSignalBrief(projectKey, signalId) {
   return { ...page, title: brief.title };
 }
 
-/** Current Jira status of Slice-created action items the user can see (key -> {name, done}). */
 /** Every Slice action item in the project, from Jira: status, source report, text. */
 async function actionStatuses(projectKey, { asApp = false } = {}) {
   const map = new Map();
   const issues = await searchIssues(`project in (${projectKey}) AND labels = slice-action ORDER BY created DESC`, {
     asUser: !asApp,
-    fields: ['status', 'summary', 'created', 'issuelinks'],
+    fields: ['status', 'summary', 'created', 'issuelinks', 'statuscategorychangedate'],
     max: 500,
   });
   for (const i of issues) {
@@ -325,6 +334,7 @@ async function actionStatuses(projectKey, { asApp = false } = {}) {
     map.set(i.key, {
       name: i.fields?.status?.name || 'Unknown',
       done: i.fields?.status?.statusCategory?.key === 'done',
+      doneAt: i.fields?.statuscategorychangedate || null,
       from: linked || null,
       text: i.fields?.summary || '',
       createdAt: i.fields?.created || null,

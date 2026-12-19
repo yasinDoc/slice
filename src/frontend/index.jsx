@@ -262,6 +262,17 @@ function App() {
         </Stack>
       )}
 
+      {data.hiddenCount > 0 && (
+        <Inline space="space.100" alignBlock="center" shouldWrap>
+          <Text size="small" color="color.text.subtle">
+            {`${data.hiddenCount} report${data.hiddenCount > 1 ? 's' : ''} marked not related`}
+          </Text>
+          <Button appearance="subtle" spacing="compact" isDisabled={busy} onClick={() => call('restoreRelated')}>
+            Undo
+          </Button>
+        </Inline>
+      )}
+
       {protocols.length > 0 && (
         <Stack space="space.100">
           <Heading size="small">Protocols</Heading>

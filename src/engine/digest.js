@@ -49,7 +49,7 @@ const countBy = (items, fn) => {
  * @param {object} p
  * @param {Array}  p.records    all stored records for the project
  * @param {Array}  p.signals    current signals (detectSignals)
- * @param {Array}  p.actions    Slice action items: { key, from, text, strength, createdAt, status, done }
+ * @param {Array}  p.actions    Slice action items: { key, from, text, strength, createdAt, status, done, doneAt }
  * @param {string} p.month      "YYYY-MM"
  * @param {string} p.projectKey
  * @param {string} [p.baseUrl]  Jira site URL for links
@@ -65,7 +65,8 @@ export function buildDigest({ records, signals, actions = [], month, projectKey,
 
   const active = signals.filter((s) => reports.some((r) => s.keys.includes(r.key)));
   const actionsCreated = actions.filter((a) => inMonth(a.createdAt));
-  const actionsDone = actions.filter((a) => a.done);
+  // Done this month. Without a completion date, a done fix is still listed.
+  const actionsDone = actions.filter((a) => a.done && (!a.doneAt || inMonth(a.doneAt)));
   const profile = sliceProfile(reports);
   const defences = countBy(reports.flatMap((r) => r.defences || []), (d) => d);
   const hotspots = countBy(reports, (r) => r.location).slice(0, 5);
@@ -120,7 +121,7 @@ export function buildDigest({ records, signals, actions = [], month, projectKey,
   if (actionsCreated.length || actionsDone.length) {
     out.push('<ul>');
     for (const a of actionsDone) out.push(`<li>${status('done', 'Green')} ${esc(a.text)} (${link(baseUrl, a.key)})</li>`);
-    for (const a of actionsCreated.filter((x) => !x.done)) {
+    for (const a of actionsCreated.filter((x) => !actionsDone.includes(x))) {
       out.push(`<li>${status('new this month', 'Blue')} ${esc(a.text)} (${link(baseUrl, a.key)}, ${esc(a.status || 'open')})</li>`);
     }
     out.push('</ul>');

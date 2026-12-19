@@ -8,9 +8,10 @@ import { lasaWatch } from './lasa.js';
 const catLabel = (id) => CATEGORIES.find((c) => c.id === id)?.label || 'Other';
 const defLabel = (id) => DEFENCES.find((d) => d.id === id)?.label || id;
 
-/** Monday (UTC) of the week containing an ISO date, as YYYY-MM-DD. */
+/** Monday (UTC) of the week containing an ISO date, as YYYY-MM-DD; null if not a date. */
 export function weekStart(date) {
   const d = new Date(`${String(date).slice(0, 10)}T00:00:00Z`);
+  if (Number.isNaN(d.getTime())) return null;
   const day = (d.getUTCDay() + 6) % 7;
   d.setUTCDate(d.getUTCDate() - day);
   return d.toISOString().slice(0, 10);

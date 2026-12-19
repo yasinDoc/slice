@@ -3,7 +3,8 @@
 // caller to try again. Without a retry, a busy morning shows staff an error or drops a
 // signal comment.
 //   429: retried for any request (it was not processed, so a retry cannot duplicate).
-//   503: retried only for reads, since a write may have gone through.
+//   503: retried only for reads, since a write may have gone through. Some reads are
+//        POST requests (JQL search, bulk fetch); callers mark those with readOnly: true.
 // Waits follow Retry-After (capped), else 0.5 s, 1 s, 2 s; at most 3 retries, so a
 // call stays well inside Forge's time limit.
 import { asApp as rawAsApp, asUser as rawAsUser, route } from '@forge/api';
@@ -32,7 +33,8 @@ export async function withRetry(fn, method = 'GET') {
 }
 
 const wrap = (product) => ({
-  requestJira: (path, init = {}) => withRetry(() => product.requestJira(path, init), init.method),
+  requestJira: (path, { readOnly = false, ...init } = {}) =>
+    withRetry(() => product.requestJira(path, init), readOnly ? 'GET' : init.method),
   requestConfluence: (path, init = {}) => withRetry(() => product.requestConfluence(path, init), init.method),
 });
 

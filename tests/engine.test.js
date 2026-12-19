@@ -278,6 +278,25 @@ test('Bangla report joins the English signal for the same pattern', () => {
   assert.ok(sig && /VitaFlow 300/.test(sig.title) && sig.keys.includes('SAFE-90'));
 });
 
+test('event dates: written months are read; mistyped and future dates never break the dashboard', () => {
+  const date = (line) => buildRecord({ key: 'SAFE-1', summary: 'Wrong pump rate', description: line, created: '2026-12-01T08:00:00Z' }).eventDate;
+  assert.equal(date('Date of event: 2026-11-03'), '2026-11-03');
+  assert.equal(date('Date of event: 3 November 2026'), '2026-11-03');
+  assert.equal(date('Occurred on 21st Nov 2026'), '2026-11-21');
+  for (const bad of ['2026-13-45', '2026-02-30', '2999-01-01']) assert.equal(date(`Date of event: ${bad}`), '2026-12-01');
+  // A record stored by an earlier version may still hold a bad date.
+  assert.doesNotThrow(() => summarize([{ ...records[0], eventDate: '2026-13-45' }], { asOf: '2026-12-01' }));
+});
+
+test('monthly digest: a fix is listed in the month it was completed', async () => {
+  const { buildDigest } = await import('../src/engine/index.js');
+  const action = { key: 'SAFE-70', from: 'SAFE-5', text: 'Lock the pump', createdAt: '2026-10-25', status: 'Done', done: true, doneAt: '2026-11-04T10:00:00.000+0000' };
+  const done = (month) => buildDigest({ records, signals: [], actions: [action], month, projectKey: 'SAFE' });
+  assert.equal(done('2026-11').stats.actionsDone, 1);
+  assert.equal(done('2026-12').stats.actionsDone, 0);
+  assert.ok(done('2026-10').body.includes('Lock the pump'), 'still listed as raised in October');
+});
+
 test('monthly digest: counts, comparison, patterns, fixes and escaping', async () => {
   const { buildDigest, previousMonth, monthLabel, reportMonths, detectSignals: ds } = await import('../src/engine/index.js');
   assert.equal(previousMonth('2026-01'), '2025-12');

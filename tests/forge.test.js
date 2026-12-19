@@ -302,6 +302,47 @@ test('panel resolver returns signal, slices and protocols', async () => {
   assert.equal((made?.body ?? made).linkedTo, 'SAFE-5');
 });
 
+test('panel and Rovo signals never count or list reports the user cannot see', async () => {
+  const call = (functionKey, payload) => app.panelResolver({ call: { functionKey, payload }, context: {} }).then((r) => r?.body ?? r);
+  assert.ok(store.has('report:SAFE-2'), 'the hidden report is indexed');
+  const panel = await call('getPanel', { issueKey: 'SAFE-5' });
+  assert.ok(panel.signal);
+  assert.ok(!panel.signal.keys.includes('SAFE-2'));
+  assert.equal(panel.signal.count, panel.signal.keys.length);
+  const { signals } = await app.getSafetySignals({});
+  for (const s of signals) {
+    assert.ok(!s.reports.includes('SAFE-2'));
+    assert.equal(s.count, s.reports.length, 'the count matches the reports shown');
+  }
+});
+
+test('"Not related" can be undone', async () => {
+  const call = (functionKey, payload) => app.panelResolver({ call: { functionKey, payload }, context: {} }).then((r) => r?.body ?? r);
+  const before = await call('getPanel', { issueKey: 'SAFE-5' });
+  const otherKey = before.similar[0].key;
+  const marked = await call('notRelated', { issueKey: 'SAFE-5', otherKey });
+  assert.ok(!marked.similar.some((s) => s.key === otherKey));
+  assert.equal(marked.hiddenCount, 1);
+  const undone = await call('restoreRelated', { issueKey: 'SAFE-5' });
+  assert.ok(undone.similar.some((s) => s.key === otherKey));
+  assert.equal(undone.hiddenCount, 0);
+  await assert.rejects(call('notRelated', { issueKey: 'SAFE-5', otherKey: '' }), /report key/);
+});
+
+test('a moved report is not counted twice, and a deleted action item can be raised again', async () => {
+  store.set('report:OLD-7', { ...store.get('report:SAFE-5'), key: 'OLD-7' });
+  await app.onIssueEvent({
+    eventType: 'avi:jira:updated:issue',
+    issue: { key: 'SAFE-5', fields: { project: { key: 'SAFE' } } },
+    changelog: { items: [{ field: 'Key', fromString: 'OLD-7', toString: 'SAFE-5' }] },
+  });
+  assert.ok(!store.has('report:OLD-7'));
+  assert.ok(store.has('report:SAFE-5'));
+  store.set('action:SAFE-900', { key: 'SAFE-900', from: 'SAFE-5', text: 'A fix' });
+  await app.onIssueEvent({ eventType: 'avi:jira:deleted:issue', issue: { key: 'SAFE-900' } });
+  assert.ok(!store.has('action:SAFE-900'));
+});
+
 test('issues outside safety projects are never indexed or matched', async () => {
   issues.set('DEV-7', {
     key: 'DEV-7',

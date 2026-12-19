@@ -2,8 +2,9 @@
 import { test, mock } from 'node:test';
 import assert from 'node:assert/strict';
 
-mock.module('@forge/api', { namedExports: { asApp: () => ({}), asUser: () => ({}), route: String.raw } });
-const { withRetry, retryOptions } = await import('../src/api.js');
+const product = { requestJira: null };
+mock.module('@forge/api', { namedExports: { asApp: () => product, asUser: () => ({}), route: String.raw } });
+const { withRetry, retryOptions, asApp } = await import('../src/api.js');
 retryOptions.baseMs = 1;
 retryOptions.maxWaitMs = 5;
 
@@ -39,4 +40,12 @@ test('gives up after 3 retries, and never retries other errors', async () => {
     assert.equal((await withRetry(r.fn)).status, status);
     assert.equal(r.calls.length, 1, `${status} is not retried`);
   }
+});
+
+test('a search sent as POST is a read: retried on 503, and the marker is not sent to Jira', async () => {
+  const search = replies(503, 200);
+  const sent = [];
+  product.requestJira = (path, init) => (sent.push(init), search.fn());
+  assert.equal((await asApp().requestJira('/search', { method: 'POST', readOnly: true })).status, 200);
+  assert.deepEqual(sent, [{ method: 'POST' }, { method: 'POST' }]);
 });

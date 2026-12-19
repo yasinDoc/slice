@@ -67,6 +67,11 @@ export const saveRecord = (record) => kvs.set(`report:${record.key}`, record);
 export const getRecord = (key) => kvs.get(`report:${key}`);
 export const deleteRecord = (key) => kvs.delete(`report:${key}`);
 
+/** Forget everything stored about an issue that was deleted in Jira. */
+export async function forgetIssue(key) {
+  for (const prefix of ['report', 'action', 'feedback', 'thanked']) await kvs.delete(`${prefix}:${key}`);
+}
+
 /** All stored report records. Fine for hackathon scale (hundreds to low thousands). */
 export async function allRecords() {
   const out = [];
@@ -99,11 +104,14 @@ export async function markNotRelated(key, otherKey) {
   return fb;
 }
 
-/** Action items Slice created: { key, from, text, strength, createdAt }. */
+/** Undo every "Not related" on a report. */
+export const clearNotRelated = (key) => kvs.delete(`feedback:${key}`);
+
 // Months whose learning digest the scheduler has already published, per project.
 export const getDigestDone = (projectKey, month) => kvs.get(safeKey(`digest-done:${projectKey}:${month}`));
 export const saveDigestDone = (projectKey, month, value) => kvs.set(safeKey(`digest-done:${projectKey}:${month}`), value);
 
+/** Action items Slice created: { key, from, text, strength, createdAt }. */
 export const saveActionItem = (item) => kvs.set(`action:${item.key}`, item);
 export const getActionItem = (key) => kvs.get(`action:${key}`);
 /** Action items whose reporters have already been thanked (once per action). */

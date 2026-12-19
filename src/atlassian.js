@@ -25,6 +25,7 @@ export async function searchIssues(jql, { asUser = false, max = 500, fields = IS
   do {
     const res = await as(asUser).requestJira(route`/rest/api/3/search/jql`, {
       method: 'POST',
+      readOnly: true,
       headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
       body: JSON.stringify({ jql, fields, maxResults: Math.min(100, max - issues.length), nextPageToken }),
     });
@@ -56,6 +57,7 @@ export async function visibleKeys(keys) {
         chunks.slice(i, i + 5).map(async (chunk) => {
           const res = await asUserApi().requestJira(route`/rest/api/3/issue/bulkfetch`, {
             method: 'POST',
+            readOnly: true,
             headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
             body: JSON.stringify({ issueIdsOrKeys: chunk, fields: ['summary'] }),
           });

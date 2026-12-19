@@ -33,6 +33,7 @@ async function issueTypeFor(projectKey) {
 async function existingDemoIssues(projectKey) {
   const res = await asUser().requestJira(route`/rest/api/3/search/jql`, {
     method: 'POST',
+    readOnly: true,
     headers: JSON_HEADERS,
     body: JSON.stringify({ jql: `project = ${projectKey} AND labels = ${DEMO_LABEL}`, fields: ['summary', 'description'], maxResults: 100 }),
   });
@@ -173,10 +174,6 @@ export async function loadDemoProtocols() {
   return { spaceCreated: space.created, created, space: PROTOCOL_SPACE.key };
 }
 
-/**
- * Create a Confluence page in the Clinical Protocols space unless one with the same
- * title exists. Returns { url, created }.
- */
 /**
  * Create a Confluence page in the Clinical Protocols space. If a page with the same title
  * exists, return it, or (with update: true) replace its body with a new version.
