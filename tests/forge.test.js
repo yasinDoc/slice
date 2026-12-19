@@ -154,6 +154,20 @@ test('trigger indexes reports, and comments once when a signal appears', async (
   assert.equal(comments.filter((c) => JSON.stringify(c.body).includes('VitaFlow 300')).length, pumpComments.length);
 });
 
+test('signal comments leave out the keys of reports behind issue security', async () => {
+  issues.get('SAFE-1').fields.security = { id: '1', name: 'Restricted' };
+  await app.onIssueEvent({ issue: { key: 'SAFE-1', fields: { project: { key: 'SAFE' } } } });
+  for (const k of [...store.keys()].filter((x) => x.startsWith('alert:'))) store.delete(k);
+  const saved = comments.length;
+  await app.onIssueEvent({ issue: { key: 'SAFE-5', fields: { project: { key: 'SAFE' } } } });
+  const text = JSON.stringify(comments[saved].body);
+  assert.ok(!/SAFE-1\b/.test(text));
+  assert.ok(text.includes('SAFE-3') && text.includes('1 with restricted access'));
+  delete issues.get('SAFE-1').fields.security;
+  await app.onIssueEvent({ issue: { key: 'SAFE-1', fields: { project: { key: 'SAFE' } } } });
+  comments.length = saved;
+});
+
 test('a signal that shrank after deletions still alerts new reports', async () => {
   // Simulate a stale alert recorded when duplicates made the signal bigger.
   const alertKey = [...store.keys()].find((k) => k.startsWith('alert:') && k.includes('ward-6'));

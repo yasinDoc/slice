@@ -25,13 +25,16 @@ import { publishPage } from './demo.js';
 import { saveRecord, getRecord, deleteRecord, allRecords, getSettings, getFeedback, allActionItems } from './store.js';
 
 export function recordFromIssue(issue) {
-  return buildRecord({
+  const record = buildRecord({
     key: issue.key,
     summary: issue.fields?.summary,
     description: adfToText(issue.fields?.description),
     created: issue.fields?.created,
     projectKey: issue.fields?.project?.key,
   });
+  // Behind Jira issue security: its key is left out of comments, which anyone may read.
+  if (issue.fields?.security) record.restricted = true;
+  return record;
 }
 
 /** The hospital's own look-alike pairs from Settings (validated on save). */

@@ -4,8 +4,6 @@ import { getSettings, getAlert, saveAlert, deleteRecord, forgetIssue, getActionI
 import { signalsForRecord, thankYouMessage, isDone } from './engine/index.js';
 import { addComment, addLabel, getIssue } from './atlassian.js';
 
-const appUrl = (key) => key; // Jira auto-links issue keys in comments.
-
 export async function onIssueEvent(event) {
   const issue = event?.issue;
   console.log(`slice trigger: ${event?.eventType} ${issue?.key}`);
@@ -64,7 +62,11 @@ export async function onIssueEvent(event) {
     .filter((l) => l.holes > 0)
     .map((l) => `• ${l.short}: ${l.factors.slice(0, 3).map((f) => f.label).join(', ')}`)
     .join('\n');
-  const others = signal.keys.filter((k) => k !== record.key).map(appUrl).join(', ');
+  const restricted = new Set(records.filter((r) => r.restricted).map((r) => r.key));
+  const otherKeys = signal.keys.filter((k) => k !== record.key);
+  const open = otherKeys.filter((k) => !restricted.has(k)); // Jira auto-links issue keys
+  const withheld = otherKeys.length - open.length;
+  const others = [...open, ...(withheld ? [`${withheld} with restricted access`] : [])].join(', ');
   await addComment(
     record.key,
     [
