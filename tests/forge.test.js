@@ -95,7 +95,7 @@ function fakeProduct(user) {
     async requestConfluence() {
       return json({
         _links: { base: 'https://example.atlassian.net/wiki' },
-        results: seed.protocols.slice(0, 1).map((p, i) => ({ id: String(i), title: p.title, body: { storage: { value: p.body } }, version: { when: '2026-01-01' }, _links: { webui: `/pages/${i}` } })),
+        results: [{ title: 'Safety learning digest: SAFE, November 2026', body: '<p>pump</p>' }, { title: 'Safety signal brief: 6 pump reports (2026-11-24)', body: '<p>pump</p>' }, seed.protocols[0]].map((p, i) => ({ id: String(i), title: p.title, body: { storage: { value: p.body } }, version: { when: '2026-01-01' }, _links: { webui: `/pages/${i}` } })),
       });
     },
   };
@@ -355,6 +355,11 @@ test('a moved report is not counted twice, and a deleted action item can be rais
   store.set('action:SAFE-900', { key: 'SAFE-900', from: 'SAFE-5', text: 'A fix' });
   await app.onIssueEvent({ eventType: 'avi:jira:deleted:issue', issue: { key: 'SAFE-900' } });
   assert.ok(!store.has('action:SAFE-900'));
+});
+
+test("Slice's own briefs and digests are not listed as protocols", async () => {
+  const { protocols } = await app.findProtocols({ issueKey: 'SAFE-5' });
+  assert.deepEqual(protocols.map((p) => p.title), [seed.protocols[0].title]);
 });
 
 test('issues outside safety projects are never indexed or matched', async () => {

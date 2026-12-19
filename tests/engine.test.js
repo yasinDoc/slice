@@ -110,6 +110,8 @@ test('pump reports are similar, unrelated reports are not', () => {
   const a = compareRecords(byKey['SAFE-1'], byKey['SAFE-3']);
   assert.ok(a.score >= 0.45, JSON.stringify(a));
   assert.ok(a.reasons.some((x) => x.includes('VitaFlow 300')));
+  assert.ok(a.reasons.includes('same location (Ward 6)'));
+  assert.ok(!a.reasons.join().includes('wrong-rate'), 'reasons use words, not internal codes');
   const b = compareRecords(byKey['SAFE-1'], byKey['SAFE-22']);
   assert.ok(b.score < 0.45, JSON.stringify(b));
 });

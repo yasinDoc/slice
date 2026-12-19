@@ -155,15 +155,19 @@ export async function linkIssues(inwardKey, outwardKey, type = 'Relates') {
   return ok(res, 'link issues');
 }
 
+// Slice publishes its briefs and digests in the same space; they are not protocols.
+const SLICE_PAGE = /^(?:Safety signal brief|Safety learning digest): /;
+
 /** Confluence pages labelled "protocol" that mention any of the terms. */
 export async function searchProtocols(terms, { limit = 5 } = {}) {
   const text = terms.map((t) => `text ~ "${String(t).replace(/"/g, '')}"`).join(' OR ');
   // Pages labelled "protocol" anywhere, or any page in the Clinical Protocols space.
   const cql = `type = page AND (label = "protocol" OR space = "CLINPROT")${text ? ` AND (${text})` : ''}`;
   const res = await asUserApi()
-    .requestConfluence(route`/wiki/rest/api/content/search?cql=${cql}&limit=${limit}&expand=body.storage,version`);
+    .requestConfluence(route`/wiki/rest/api/content/search?cql=${cql}&limit=50&expand=body.storage,version`);
   const data = await ok(res, 'confluence search');
-  return (data.results || []).map((p) => ({
+  const pages = (data.results || []).filter((p) => !SLICE_PAGE.test(p.title)).slice(0, limit);
+  return pages.map((p) => ({
     id: p.id,
     title: p.title,
     url: data._links?.base ? `${data._links.base}${p._links?.webui || ''}` : p._links?.webui,

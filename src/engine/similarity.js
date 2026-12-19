@@ -1,6 +1,6 @@
 // Explainable similarity between two near-miss records.
 import { jaccard, cosine } from './text.js';
-import { CATEGORIES } from './lexicon.js';
+import { CATEGORIES, FACTORS } from './lexicon.js';
 
 export const WEIGHTS = {
   category: 0.3,
@@ -15,6 +15,8 @@ export const WEIGHTS = {
 export const SIMILAR_THRESHOLD = 0.45;
 
 const catLabel = (id) => CATEGORIES.find((c) => c.id === id)?.label || id;
+const factorLabel = (id) => FACTORS.find((f) => f.id === id)?.label || id;
+const place = (loc) => (loc.startsWith('ward-') ? `Ward ${loc.slice(5).toUpperCase()}` : loc.toUpperCase());
 
 /**
  * @returns {{ score: number, reasons: string[] }}
@@ -36,7 +38,7 @@ export function compareRecords(a, b) {
   }
   if (a.location && a.location === b.location) {
     score += WEIGHTS.location;
-    reasons.push(`same location (${a.location})`);
+    reasons.push(`same location (${place(a.location)})`);
   }
   if (a.drug && a.drug === b.drug) {
     score += WEIGHTS.drug;
@@ -46,7 +48,7 @@ export function compareRecords(a, b) {
   if (f > 0) {
     score += WEIGHTS.factors * f;
     const shared = a.factors.filter((x) => b.factors.includes(x));
-    if (shared.length) reasons.push(`shared factors (${shared.join(', ')})`);
+    if (shared.length) reasons.push(`shared factors (${shared.map(factorLabel).join(', ')})`);
   }
   if (a.shift && a.shift === b.shift) {
     score += WEIGHTS.shift;
